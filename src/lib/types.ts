@@ -73,6 +73,8 @@ export interface Signup {
   /** Missing until migration 0004 runs. */
   last_cleaned?: string
   bag_backup?: string
+  /** Missing until migration 0011 runs. */
+  gate_code?: string
   blocked_days?: number[]
   /** Day the database booked at sign-up. Missing until migration 0008 runs. */
   assigned_day?: number | null

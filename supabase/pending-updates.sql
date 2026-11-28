@@ -63,7 +63,7 @@ create policy signups_own_read on public.signups for select to authenticated
 -- ===== 0008_auto_day.sql =====
 -- Automatic service day at sign-up. Safe to run more than once.
 -- Monday and Wednesday fill first, then Tuesday, Thursday and Friday.
--- One yard every half hour from 9 to 5 = 16 yards a day.
+-- 12 yards a day to start (raise it once real times are known).
 -- Skips days the customer said don't work. Keep in step with WORK_DAY in src/lib/business.ts.
 alter table public.signups add column if not exists assigned_day smallint
   check (assigned_day is null or assigned_day between 0 and 6);
@@ -92,7 +92,7 @@ begin
         where s.assigned_day = d.day and s.handled = false) as booked
   ) b
   where not (d.day = any (coalesce(new.blocked_days, '{}'::smallint[])))
-    and b.booked < 16
+    and b.booked < 12
   order by d.tier, b.booked, d.day
   limit 1;
 
@@ -136,7 +136,7 @@ alter table public.clients add column if not exists cancel_requested_at timestam
 -- Automatic service day at sign-up (replaces the 0008 version).
 -- North of downtown Tyler: Monday first, then Wednesday. South: Wednesday first, then Monday.
 -- Address not found: whichever of Monday or Wednesday has room. Then Tuesday, Thursday, Friday.
--- 16 yards a day (one every half hour, 9 to 5). Skips days the customer said don't work.
+-- 12 yards a day to start. Skips days the customer said don't work.
 -- Keep in step with WORK_DAY and SERVICE_AREA in src/lib/business.ts.
 create or replace function public.book_signup_day()
 returns trigger
@@ -173,7 +173,7 @@ begin
         where s.assigned_day = d.day and s.handled = false and s.cancelled_at is null) as booked
   ) b
   where not (d.day = any (coalesce(new.blocked_days, '{}'::smallint[])))
-    and b.booked < 16
+    and b.booked < 12
   order by
     case when new.lat is null then d.unknown_tier when new.lat >= 32.3513 then d.north_tier else d.south_tier end,
     b.booked,
@@ -306,3 +306,8 @@ revoke execute on function public.add_my_dog(text, text, text, text) from public
 revoke execute on function public.remove_my_dog(uuid) from public, anon;
 grant execute on function public.add_my_dog(text, text, text, text) to authenticated;
 grant execute on function public.remove_my_dog(uuid) to authenticated;
+
+-- ===== 0011_signup_gate_code.sql =====
+-- Gate code box on the sign-up page. Copied onto the client when staff add them. Safe to run more than once.
+alter table public.signups add column if not exists gate_code text not null default ''
+  check (length(gate_code) <= 60);

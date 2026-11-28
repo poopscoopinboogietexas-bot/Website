@@ -117,6 +117,12 @@ export default function PendingAccount({ email }: { email: string }) {
                 <dd>{blocked.map((d) => DAYS[d]).join(', ')}</dd>
               </>
             )}
+            {signup.gate_code && (
+              <>
+                <dt>Gate code</dt>
+                <dd>{signup.gate_code}</dd>
+              </>
+            )}
             {signup.bag_backup && (
               <>
                 <dt>If we can’t reach your bin</dt>
