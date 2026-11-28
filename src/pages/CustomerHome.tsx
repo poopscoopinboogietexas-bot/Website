@@ -4,7 +4,7 @@ import PendingAccount from '../components/PendingAccount'
 import CancelService from '../components/CancelService'
 import ChangePlan from '../components/ChangePlan'
 import MyDogs from '../components/MyDogs'
-import { dogsFromPrice, openBilling } from '../lib/billing'
+import { dogsFromPrice, niceDate, openBilling } from '../lib/billing'
 import { useAuth } from '../lib/auth'
 import { money } from '../lib/schedule'
 import { PHOTO_BUCKET, supabase } from '../lib/supabase'
@@ -128,7 +128,7 @@ export default function CustomerHome() {
           {client.plan === 'weekly' ? 'Every' : 'Every other'} <strong>{DAYS[client.service_day]}</strong> at {client.address}
         </div>
         <div className="muted">
-          {money(client.price_cents)} a month{client.paid_through ? ` · paid through ${client.paid_through}` : ''}
+          {money(client.price_cents)} a month{client.paid_through ? ` · paid through ${niceDate(client.paid_through)}` : ''}
         </div>
         {client.status === 'payment_issue' && <div className="alert warn">Your last payment didn’t go through. Please update your card so service keeps going.</div>}
         {client.status === 'paused' && <div className="alert bad">Service is paused until your payment goes through.</div>}
