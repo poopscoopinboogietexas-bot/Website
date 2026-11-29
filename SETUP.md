@@ -6,19 +6,9 @@ New features sometimes need a database change. They pile up here so you can run 
 paste everything from [`supabase/pending-updates.sql`](supabase/pending-updates.sql) into **Supabase → SQL Editor** and click **Run**.
 It's safe to run more than once. Until then the site still works; the new on/off settings just won't save.
 
-Still to run:
+Still to run: nothing right now.
 
-- [ ] `0003_texts.sql`: text message on/off settings (reminder and "service done")
-- [ ] `0004_initial_cleanup.sql`: initial cleanup fee (sign-up question, first-bill fee)
-- [ ] `0005_bag_backup.sql`: where to leave bags if the trash bin can't be reached
-- [ ] `0006_blocked_days.sql`: days that don't work for a customer (asked at sign-up)
-- [ ] `0007_signup_self_read.sql`: new customers can see their own sign-up on their account page
-- [ ] `0008_auto_day.sql`: books the service day automatically at sign-up (Monday and Wednesday first, 12 yards a day)
-- [ ] `0009_area_billing_cancel.sql`: north Tyler on Monday / south on Wednesday, autopay (Stripe), the Cancel button, and the 7-day pause
-- [ ] `0010_my_dogs.sql`: customers add and remove their own dogs (you get a note on their client page)
-- [ ] `0011_signup_gate_code.sql`: gate code box on the sign-up page
-
-Already run: `0001_init.sql`, `0002_customers.sql`.
+Already run (Nov 29, 2026): `0001_init.sql` through `0011_signup_gate_code.sql`.
 
 About 30 minutes, one time. Everything here is free.
 
