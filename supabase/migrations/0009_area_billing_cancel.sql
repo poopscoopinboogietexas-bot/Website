@@ -13,7 +13,7 @@ alter table public.clients add column if not exists cancel_requested_at timestam
 -- Automatic service day at sign-up (replaces the 0008 version).
 -- North of downtown Tyler: Monday first, then Wednesday. South: Wednesday first, then Monday.
 -- Address not found: whichever of Monday or Wednesday has room. Then Tuesday, Thursday, Friday.
--- 16 yards a day (one every half hour, 9 to 5). Skips days the customer said don't work.
+-- 12 yards a day to start. Skips days the customer said don't work.
 -- Keep in step with WORK_DAY and SERVICE_AREA in src/lib/business.ts.
 create or replace function public.book_signup_day()
 returns trigger
@@ -50,7 +50,7 @@ begin
         where s.assigned_day = d.day and s.handled = false and s.cancelled_at is null) as booked
   ) b
   where not (d.day = any (coalesce(new.blocked_days, '{}'::smallint[])))
-    and b.booked < 16
+    and b.booked < 12
   order by
     case when new.lat is null then d.unknown_tier when new.lat >= 32.3513 then d.north_tier else d.south_tier end,
     b.booked,

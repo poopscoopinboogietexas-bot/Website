@@ -63,10 +63,11 @@ export const WORK_DAY = {
   minutesFirstCleanup: 45,
   // Automatic booking at sign-up (the database does the booking; keep these in step with
   // supabase/migrations/0009_area_billing_cancel.sql): north Tyler gets Monday first, south
-  // Tyler Wednesday first, then the rest. One yard every half hour from 9 to 5 = 16 yards a day.
+  // Tyler Wednesday first, then the rest. 12 yards a day to start, so a day with
+  // driving and first cleanups still ends near 5. Raise it here and in the SQL once real times are known.
   fillFirst: [1, 3],
   fillNext: [2, 4, 5],
-  yardsPerDay: 16,
+  yardsPerDay: 12,
   mph: 25, // average town driving speed
   roadFactor: 1.3, // roads are longer than a straight line
 }
