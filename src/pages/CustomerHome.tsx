@@ -129,10 +129,11 @@ export default function CustomerHome() {
         </div>
         <div className="muted">
           {money(client.price_cents)} a month{client.paid_through ? ` · paid through ${niceDate(client.paid_through)}` : ''}
+          {client.paid_through && client.stripe_customer_id && !client.stripe_subscription_id ? ' · paid up front, no autopay' : ''}
         </div>
         {client.status === 'payment_issue' && <div className="alert warn">Your last payment didn’t go through. Please update your card so service keeps going.</div>}
         {client.status === 'paused' && <div className="alert bad">Service is paused until your payment goes through.</div>}
-        {justPaid && <div className="alert ok">Thanks! Your autopay is set up. It can take a minute to show here.</div>}
+        {justPaid && <div className="alert ok">Thanks for paying! It can take a minute to show here.</div>}
         <button className="btn primary" onClick={billingPage} disabled={busy}>
           {busy ? 'Opening…' : client.stripe_customer_id ? 'Manage payments' : 'Set up autopay'}
         </button>

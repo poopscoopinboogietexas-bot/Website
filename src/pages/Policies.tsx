@@ -10,7 +10,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
     items: [
       'We scoop Monday through Friday, between 9 AM and 5 PM, on the same day every week (or every other week, depending on your plan).',
       'We book your service day when you sign up and skip any days you tell us don’t work. If we ever need to move your day, we’ll text you first.',
-      'We serve Tyler and towns within about 20 miles of downtown Tyler, like Whitehouse, Bullard, Flint and Lindale.',
+      'We serve Tyler, Lindale and Chandler for now.',
       'We double-bag all poop and put it in your outdoor trash bin. If we can’t get to your bin, we leave the bags where you told us at sign-up. We don’t take poop with us.',
       'After every visit, we email you a photo of your clean yard and your latched gate.',
     ],

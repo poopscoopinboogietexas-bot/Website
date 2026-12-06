@@ -2,7 +2,7 @@
 export const BUSINESS = {
   name: "Poop Scoopin' Boogie",
   city: 'Tyler, TX',
-  serviceArea: 'Tyler and nearby (Whitehouse, Bullard, Flint, Lindale). Not sure? Call or text us.',
+  serviceArea: 'Tyler, Lindale and Chandler. Not sure? Call or text us.',
   tagline: 'We do your dirty work so you don’t have to.',
   // Leave blank to hide. Google Voice number that rings both phones.
   phone: '(903) 347-2494',
@@ -12,7 +12,7 @@ export const BUSINESS = {
 
 /**
  * Where we go: within this many miles (straight line) of downtown Tyler.
- * Lindale, Bullard, Flint and Whitehouse are all inside 20 miles.
+ * We advertise Tyler, Lindale and Chandler; all are inside 20 miles. The check is a loose backstop.
  * North of northSouthLat books Monday first; south books Wednesday first
  * (keep in step with supabase/migrations/0009_area_billing_cancel.sql).
  */
@@ -84,6 +84,20 @@ export function monthlyPriceCents(plan: 'weekly' | 'biweekly', dogCount: number)
   return PLAN_BASE_CENTS[plan] + Math.max(0, Math.min(dogCount, DOGS_MAX_PRICED) - DOGS_INCLUDED) * EXTRA_DOG_CENTS
 }
 
+/** How a weekly or every-other-week customer pays. Keep in step with supabase/functions/billing. */
+export type PayTerm = 'monthly' | 'one_month' | 'three_months'
+export const THREE_MONTH_DISCOUNT = 0.1
+export const PAY_TERMS: { value: PayTerm; label: string; detail: string }[] = [
+  { value: 'monthly', label: 'Monthly autopay', detail: 'Renews each month. Cancel anytime from your account page.' },
+  { value: 'one_month', label: '1 month only', detail: 'Pay once, no autopay. We’ll reach out before it runs out.' },
+  { value: 'three_months', label: '3 months up front, 10% off', detail: 'Pay once for 3 months and save. No autopay.' },
+]
+/** What they pay today for the plan itself (cleanup fee not included). Whole dollars for 3 months. */
+export function termCents(monthly: number, term: PayTerm) {
+  if (term === 'three_months') return Math.round((3 * monthly * (1 - THREE_MONTH_DISCOUNT)) / 100) * 100
+  return monthly
+}
+
 export const PLANS = [
   {
     value: 'weekly',
@@ -142,7 +156,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'How do I pay?',
-    a: 'By card, with autopay. Your first payment is the day you sign up, and your plan renews on that same day each month. If there’s a one-time cleanup fee, it’s on the first payment only. Update your card, see receipts, or cancel anytime from your account page. Payments go through Stripe, so we never see your card number.',
+    a: 'By card, right after you sign up. Pick monthly autopay (renews on the same day each month, cancel anytime), 1 month only (pay once, no autopay), or 3 months up front at 10% off (pay once, no autopay). If there’s a one-time cleanup fee, it’s on the first payment only. See receipts or update your card from your account page. Payments go through Stripe, so we never see your card number.',
   },
   {
     q: 'Can I pick my service day?',
@@ -158,7 +172,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Where do you work?',
-    a: 'Tyler and nearby towns like Whitehouse, Bullard, Flint, and Lindale, about 20 miles around downtown Tyler. The sign-up checks your address for you. If it says you’re outside our area, call or text us and we’ll see what we can do.',
+    a: 'Tyler, Lindale and Chandler for now. The sign-up checks your address for you. If you’re just outside those towns, call or text us and we’ll see what we can do.',
   },
   {
     q: 'Who are you?',

@@ -241,6 +241,8 @@ textarea { min-height: 72px; resize: vertical; }
 .hero-copy { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .eyebrow { margin: 0; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8rem; color: var(--denim); }
 .hero-title { font-size: clamp(2.1rem, 6vw, 3.4rem); color: var(--ink); }
+.hero-price { margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--ink); }
+.hero-price strong { color: var(--pink-deep); font-size: 1.6rem; }
 .hero-sub { margin: 0; font-size: 1.1rem; color: var(--ink-soft); max-width: 34rem; }
 .hero-call { margin: 0; font-weight: 700; color: var(--ink-soft); }
 .hero-call a, .site-footer a { color: inherit; }

@@ -85,6 +85,7 @@ export interface Signup {
   stripe_customer_id?: string | null
   stripe_subscription_id?: string | null
   paid_through?: string | null
+  pay_term?: 'monthly' | 'one_month' | 'three_months' | null
   initial_fee_cents?: number
   created_at: string
 }

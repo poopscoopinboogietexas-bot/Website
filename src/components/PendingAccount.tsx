@@ -141,15 +141,20 @@ export default function PendingAccount({ email }: { email: string }) {
 
       {signup && !oneTime && !cancelled && (
         <section className="card">
-          <h2>Autopay</h2>
-          {justPaid && !signup.paid_through && <div className="alert ok">Thanks! Your autopay is set up. It can take a minute to show here.</div>}
+          <h2>Payment</h2>
+          {justPaid && !signup.paid_through && <div className="alert ok">Thanks for paying! It can take a minute to show here.</div>}
           {signup.paid_through ? (
-            <div className="alert ok">Autopay is on. You’re paid through {niceDate(signup.paid_through)}.</div>
+            <div className="alert ok">
+              {signup.stripe_subscription_id ? 'Autopay is on. ' : 'Paid up front, no autopay. '}You’re paid through {niceDate(signup.paid_through)}.
+            </div>
           ) : (
             <>
               <div className="muted">
                 Pay by card. Your first payment is {monthly !== null ? money(monthly + fee) : 'your plan'}
-                {fee ? ' (with the one-time cleanup)' : ''}, then {monthly !== null ? money(monthly) : 'your plan'} on that same day each month.
+                {fee ? ' (with the one-time cleanup)' : ''}
+                {signup.pay_term && signup.pay_term !== 'monthly'
+                  ? `, paid once for ${signup.pay_term === 'three_months' ? '3 months (10% off)' : '1 month'}. No autopay.`
+                  : `, then ${monthly !== null ? money(monthly) : 'your plan'} on that same day each month.`}
               </div>
               <button
                 className="btn primary"
@@ -160,7 +165,7 @@ export default function PendingAccount({ email }: { email: string }) {
                   setBusy(false)
                 }}
               >
-                {busy ? 'Opening…' : 'Set up autopay'}
+                {busy ? 'Opening…' : signup.pay_term && signup.pay_term !== 'monthly' ? 'Pay now' : 'Set up autopay'}
               </button>
             </>
           )}

@@ -2,6 +2,9 @@
 //   action "checkout": start autopay (Stripe Checkout). The monthly plan renews on the same
 //                      day each month, starting the day they pay. The one-time cleanup fee
 //                      rides on the first payment only.
+//                      body.term picks how they pay: "monthly" (autopay, the default),
+//                      "one_month" (pay one month once, no renewal) or "three_months"
+//                      (three months paid up front at 10% off, no renewal).
 //   action "portal":   open the Stripe customer portal (update card, receipts).
 //   action "cancel":   stop autopay at the end of the paid month.
 //   action "keep":     undo "cancel".
@@ -21,6 +24,8 @@ const DOGS_INCLUDED = 3
 const DOGS_MAX_PRICED = 8
 const EXTRA_DOG_CENTS = 1000
 const CLEANUP_FEES: Record<string, number> = { under_2_weeks: 0, '2_4_weeks': 1500, '1_2_months': 3000, over_2_months: 5000 }
+const PREPAID_MONTHS: Record<string, number> = { one_month: 1, three_months: 3 }
+const THREE_MONTH_DISCOUNT = 0.1
 const PLAN_NAME: Record<string, string> = { weekly: 'Weekly scoopin’', biweekly: 'Every-other-week scoopin’' }
 
 const cors = {
@@ -138,6 +143,40 @@ Deno.serve(async (req) => {
   try {
     if (action === 'checkout') {
       if (who.subscription) return json({ error: 'already_paying' }, 409)
+      const term: string =
+        typeof body.term === 'string' ? body.term : who.kind === 'signup' ? (who.row.pay_term ?? 'monthly') : 'monthly'
+      if (term !== 'monthly' && !Object.hasOwn(PREPAID_MONTHS, term)) return json({ error: 'bad_term' }, 400)
+      if (Object.hasOwn(PREPAID_MONTHS, term)) {
+        const months = PREPAID_MONTHS[term]
+        const amount = months === 3 ? Math.round((3 * who.monthly * (1 - THREE_MONTH_DISCOUNT)) / 100) * 100 : who.monthly
+        const params: Record<string, string> = {
+          mode: 'payment',
+          success_url: SITE + '#/account?paid=1',
+          cancel_url: safeReturn(body.return_url),
+          'line_items[0][quantity]': '1',
+          'line_items[0][price_data][currency]': 'usd',
+          'line_items[0][price_data][unit_amount]': String(amount),
+          'line_items[0][price_data][product_data][name]':
+            `${PLAN_NAME[who.plan] ?? 'Poop scoopin’'}: ${months === 3 ? '3 months paid up front (10% off)' : '1 month'}`,
+          'metadata[term]': term,
+          [`metadata[${who.kind}_id]`]: who.id,
+          'payment_intent_data[metadata][term]': term,
+          [`payment_intent_data[metadata][${who.kind}_id]`]: who.id,
+        }
+        if (who.customer) params.customer = who.customer
+        else {
+          params.customer_email = who.email
+          params.customer_creation = 'always'
+        }
+        if (who.fee > 0) {
+          params['line_items[1][quantity]'] = '1'
+          params['line_items[1][price_data][currency]'] = 'usd'
+          params['line_items[1][price_data][unit_amount]'] = String(who.fee)
+          params['line_items[1][price_data][product_data][name]'] = 'One-time yard cleanup'
+        }
+        const session = await stripe('checkout/sessions', params)
+        return json({ url: session.url })
+      }
       const params: Record<string, string> = {
         mode: 'subscription',
         success_url: SITE + '#/account?paid=1',
