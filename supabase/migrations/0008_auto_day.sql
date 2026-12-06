@@ -1,6 +1,6 @@
 -- Automatic service day at sign-up. Safe to run more than once.
 -- Monday and Wednesday fill first, then Tuesday, Thursday and Friday.
--- One yard every half hour from 9 to 5 = 16 yards a day.
+-- 12 yards a day to start (raise it once real times are known).
 -- Skips days the customer said don't work. Keep in step with WORK_DAY in src/lib/business.ts.
 alter table public.signups add column if not exists assigned_day smallint
   check (assigned_day is null or assigned_day between 0 and 6);
@@ -29,7 +29,7 @@ begin
         where s.assigned_day = d.day and s.handled = false) as booked
   ) b
   where not (d.day = any (coalesce(new.blocked_days, '{}'::smallint[])))
-    and b.booked < 16
+    and b.booked < 12
   order by d.tier, b.booked, d.day
   limit 1;
 

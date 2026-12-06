@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PublicLayout from '../components/PublicLayout'
-import { BUSINESS, CLEANUP_FEES, cleanupFeeCents, DOGS_INCLUDED, EXTRA_DOG_CENTS, monthlyPriceCents, PLAN_BASE_CENTS, PLANS as PLAN_INFO, SERVICE_AREA, WORK_DAY, type LastCleaned } from '../lib/business'
+import { BUSINESS, CLEANUP_FEES, cleanupFeeCents, DOGS_INCLUDED, EXTRA_DOG_CENTS, monthlyPriceCents, PLAN_BASE_CENTS, PAY_TERMS, PLANS as PLAN_INFO, SERVICE_AREA, termCents, type PayTerm, WORK_DAY, type LastCleaned } from '../lib/business'
 import { geocodeAll, miles } from '../lib/route'
 import { money } from '../lib/schedule'
 import { supabase } from '../lib/supabase'
@@ -17,7 +17,7 @@ const PLANS = PLAN_INFO.map((p) => ({
 export default function Signup() {
   const [params] = useSearchParams()
   const startPlan = PLANS.some((p) => p.value === params.get('plan')) ? params.get('plan')! : 'weekly'
-  const [form, setForm] = useState({ name: '', phone: '', email: '', address: '', dog_count: 1, plan: startPlan, notes: '', bag_backup: '', blocked_days: [] as number[], last_cleaned: '' as LastCleaned | '' })
+  const [form, setForm] = useState({ name: '', phone: '', email: '', address: '', dog_count: 1, plan: startPlan, notes: '', gate_code: '', bag_backup: '', blocked_days: [] as number[], last_cleaned: '' as LastCleaned | '', pay_term: 'monthly' as PayTerm })
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
@@ -37,19 +37,22 @@ export default function Signup() {
   const [bookedDay, setBookedDay] = useState<number | null>(null)
   const [payBusy, setPayBusy] = useState(false)
   const [payMsg, setPayMsg] = useState('')
+  const term = form.pay_term
+  const today = termCents(monthly, term) + fee
 
   async function startAutopay() {
     setPayBusy(true)
     setPayMsg('')
     const { data, error } = await supabase.functions.invoke('billing', {
-      body: { action: 'checkout', signup_id: signupId, return_url: window.location.href },
+      body: { action: 'checkout', signup_id: signupId, term, return_url: window.location.href },
     })
     if (!error && data?.url) {
       window.location.href = data.url
-      return
+      return true
     }
     setPayBusy(false)
     setPayMsg('Online payments aren’t switched on yet. We’ll text you a payment link before your first visit.')
+    return false
   }
 
   async function submit(e: FormEvent) {
@@ -93,13 +96,13 @@ export default function Signup() {
     // 2. Send their details to the team (shows up under New sign-ups).
     const details = { ...(signupId ? { id: signupId } : {}), ...form, name: form.name.trim(), email, address, initial_fee_cents: fee, ...(point ? { lat: point.lat, lng: point.lng } : {}) }
     let { error } = await supabase.from('signups').insert(details)
-    if (error && /last_cleaned|initial_fee_cents|bag_backup|blocked_days|lat|lng/.test(error.message)) {
+    if (error && /last_cleaned|initial_fee_cents|gate_code|bag_backup|blocked_days|pay_term|lat|lng/.test(error.message)) {
       // Database updates not run yet: put the newer answers in the notes instead.
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { last_cleaned, initial_fee_cents, bag_backup, blocked_days, lat, lng, ...rest } = details
+      const { last_cleaned, initial_fee_cents, gate_code, bag_backup, blocked_days, lat, lng, pay_term, ...rest } = details
       const noGo = blocked_days.length ? blocked_days.map((d) => DAYS[d]).join(', ') : 'none'
       const label = CLEANUP_FEES.find((f) => f.value === last_cleaned)?.label ?? 'not answered'
-      const notes = `${rest.notes}\n[Yard last cleaned: ${label}. Cleanup fee: $${initial_fee_cents / 100}. If bin unreachable, leave bags: ${bag_backup || 'not answered'}. Days that don’t work: ${noGo}]`.trim()
+      const notes = `${rest.notes}\n[${gate_code.trim() ? `Gate code: ${gate_code.trim()}. ` : ''}Yard last cleaned: ${label}. Cleanup fee: $${initial_fee_cents / 100}. If bin unreachable, leave bags: ${bag_backup || 'not answered'}. Days that don’t work: ${noGo}. Pays: ${PAY_TERMS.find((t) => t.value === pay_term)?.label}]`.trim()
       ;({ error } = await supabase.from('signups').insert({ ...rest, notes }))
     }
     if (!error && signupId && subscription) {
@@ -107,8 +110,13 @@ export default function Signup() {
       const { data: day } = await supabase.rpc('signup_day', { p_id: signupId })
       if (typeof day === 'number') setBookedDay(day)
     }
+    if (error) {
+      setBusy(false)
+      return setError('Your login was made, but we couldn’t send your details. Text us and we’ll finish setting you up.')
+    }
+    // 3. Straight to the payment page. If it won't open, the thank-you page has a button to try again.
+    if (subscription && signupId && (await startAutopay())) return
     setBusy(false)
-    if (error) return setError('Your login was made, but we couldn’t send your details. Text us and we’ll finish setting you up.')
     setDone(data.session ? 'ready' : 'check-email')
   }
 
@@ -118,7 +126,7 @@ export default function Signup() {
       <header className="stack" style={{ alignItems: 'center', textAlign: 'center' }}>
         <img src="./logo.png" alt="Poop Scoopin' Boogie" style={{ width: 180 }} />
         <h1>{BUSINESS.tagline}</h1>
-        <div className="muted">Weekly or every-other-week dog poop pickup in Tyler, TX. You get a photo of your clean yard and latched gate after every visit.</div>
+        <div className="muted">Weekly or every-other-week dog poop pickup in Tyler, Lindale and Chandler, starting at only $40/month. You get a photo of your clean yard and latched gate after every visit.</div>
       </header>
 
       {done ? (
@@ -144,13 +152,14 @@ export default function Signup() {
           </div>
           {subscription && signupId && (
             <div className="card flat stack" style={{ gap: 8 }}>
-              <strong>Last step: set up autopay</strong>
+              <strong>Last step: {term === 'monthly' ? 'set up autopay' : 'pay for your plan'}</strong>
               <div className="muted">
-                {fee ? `Your first payment is ${money(monthly + fee)} today (your plan plus the one-time cleanup), then ` : 'Your first payment is today, then '}
-                {money(monthly)} on this same day each month. Cancel anytime from your account page.
+                {term === 'monthly'
+                  ? `${fee ? `Your first payment is ${money(monthly + fee)} today (your plan plus the one-time cleanup), then ` : 'Your first payment is today, then '}${money(monthly)} on this same day each month. Cancel anytime from your account page.`
+                  : `You pay ${money(today)} today${fee ? ' (including the one-time cleanup)' : ''} for ${term === 'three_months' ? '3 months' : '1 month'}. No autopay.`}
               </div>
               <button type="button" className="btn primary" onClick={startAutopay} disabled={payBusy}>
-                {payBusy ? 'Opening…' : 'Set up autopay'}
+                {payBusy ? 'Opening…' : term === 'monthly' ? 'Set up autopay' : `Pay ${money(today)}`}
               </button>
               {payMsg && <div className="alert warn">{payMsg}</div>}
             </div>
@@ -185,7 +194,7 @@ export default function Signup() {
               <div className="alert ok">
                 Your price: <strong>{money(monthly)}/month</strong>
                 {extraDogs > 0
-                  ? ` (${money(PLAN_BASE_CENTS[plan])} for up to ${DOGS_INCLUDED} dogs + ${money(EXTRA_DOG_CENTS)}/month for each of your ${extraDogs} extra dog${extraDogs === 1 ? '' : 's'})`
+                  ? ` (${money(PLAN_BASE_CENTS[plan])} for up to ${DOGS_INCLUDED} dogs + ${money(EXTRA_DOG_CENTS)}/month ${extraDogs === 1 ? 'for your 1 extra dog' : `for each of your ${extraDogs} extra dogs`})`
                   : ` for up to ${DOGS_INCLUDED} dogs`}
               </div>
             )}
@@ -207,10 +216,23 @@ export default function Signup() {
                 {form.last_cleaned && (
                   <div className={`alert ${fee ? 'warn' : 'ok'}`}>
                     {fee
-                      ? `One-time cleanup fee: +$${fee / 100} on your first bill only, so your first bill is ${money(monthly + fee)}. If the yard needs a lot more than that, we’ll text you a photo and price before we start.`
-                      : `No cleanup fee. Your first bill is just your plan, ${money(monthly)}.`}
+                      ? `One-time cleanup fee: +$${fee / 100} on your first bill only, so your first bill is ${money(today)}. If the yard needs a lot more than that, we’ll text you a photo and price before we start.`
+                      : `No cleanup fee. Your first bill is just your plan, ${money(today)}.`}
                   </div>
                 )}
+                <div className="field">
+                  How do you want to pay?
+                  {PAY_TERMS.map((t) => (
+                    <label key={t.value} className="check">
+                      <input id={`term-${t.value}`} type="radio" name="pay_term" checked={term === t.value} onChange={() => set('pay_term', t.value)} />
+                      <span className="grow">
+                        <strong>{t.label}</strong> · {money(termCents(monthly, t.value))}
+                        {t.value === 'three_months' ? ` (instead of ${money(3 * monthly)})` : t.value === 'monthly' ? '/month' : ''}
+                        <span className="muted" style={{ display: 'block' }}>{t.detail}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
               </>
             )}
           </section>
@@ -275,18 +297,22 @@ export default function Signup() {
               </div>
             </div>
             <label className="field">
+              Gate code or lock combo (if you have one)
+              <input id="su-gate-code" value={form.gate_code} onChange={(e) => set('gate_code', e.target.value)} placeholder="Leave blank if there isn’t one" maxLength={60} autoComplete="off" />
+            </label>
+            <label className="field">
               We double-bag the poop and put it in your outdoor trash bin. If we can’t get to your bin, where should we leave the bags?
               <input id="su-bag-backup" value={form.bag_backup} onChange={(e) => set('bag_backup', e.target.value)} placeholder="Beside the garage, by the side gate…" maxLength={200} required />
             </label>
             <label className="field">
-              Anything we should know? (gate, dog names, sick pups)
+              Anything we should know? (which gate, dog names, sick pups)
               <textarea id="su-notes" value={form.notes} onChange={(e) => set('notes', e.target.value)} maxLength={1000} />
             </label>
           </section>
 
           {error && <div className="alert bad">{error}</div>}
           <button className="btn primary big" disabled={busy}>
-            {busy ? 'Checking your address…' : 'Sign me up'}
+            {busy ? (payBusy ? 'Opening the payment page…' : 'Checking your address…') : subscription ? `Sign me up and pay ${money(today)}` : 'Sign me up'}
           </button>
           <div className="muted" style={{ textAlign: 'center' }}>
             By signing up, you agree to our <Link to="/policies">policies</Link>.

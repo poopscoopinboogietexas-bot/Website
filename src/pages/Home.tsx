@@ -6,7 +6,7 @@ import { BUSINESS, phoneLink, FAQS, PLANS } from '../lib/business'
 
 const STEPS = [
   { title: 'Sign up', body: 'Pick a plan and tell us about your yard and dogs. Takes two minutes.' },
-  { title: 'We scoop', body: 'Same day every week. We text you the night before. You don’t need to be home.' },
+  { title: 'We scoop', body: 'Same day each visit. We text you the night before. You don’t need to be home.' },
   { title: 'You get proof', body: 'A photo of your clean yard and latched gate lands in your email after every visit.' },
 ]
 
@@ -33,8 +33,11 @@ export default function Home() {
       <main>
         <section className="hero">
           <div className="hero-copy">
-            <p className="eyebrow">Dog poop pickup · {BUSINESS.city}</p>
+            <p className="eyebrow">Dog poop pickup · Tyler, Lindale &amp; Chandler</p>
             <h1 className="hero-title">{BUSINESS.tagline}</h1>
+            <p className="hero-price">
+              Starting at only <strong>$40/month</strong>
+            </p>
             <p className="hero-sub">
               Weekly yard cleanup from a family-operated local business. Photo proof after every visit, no contracts, and germ-safe tools.
             </p>
@@ -74,7 +77,7 @@ export default function Home() {
                 </article>
               ))}
             </div>
-            <p className="muted center-text">No contracts. Cancel anytime from your account page. 8 or more dogs tops out at $110 a month. Yard not cleaned lately? A one-time cleanup fee is added to your first bill: $15 (2–4 weeks), $30 (1–2 months) or $50 (over 2 months).</p>
+            <p className="muted center-text">Pay monthly with autopay, 1 month at a time, or 3 months up front and save 10%. No contracts. Cancel anytime from your account page. 8 or more dogs tops out at $110 a month. Yard not cleaned lately? A one-time cleanup fee is added to your first bill: $15 (2–4 weeks), $30 (1–2 months) or $50 (over 2 months).</p>
           </div>
         </section>
 

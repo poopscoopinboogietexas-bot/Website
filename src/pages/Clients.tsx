@@ -65,9 +65,9 @@ export default function Clients() {
                 typeof s.assigned_day === 'number' && <span className="pill dog">Booked: {DAYS[s.assigned_day]}</span>
               )}
               {s.paid_through ? (
-                <span className="pill active">Autopay on · paid through {niceDate(s.paid_through)}</span>
+                <span className="pill active">{s.stripe_subscription_id ? 'Autopay on' : 'Prepaid'} · paid through {niceDate(s.paid_through)}</span>
               ) : (
-                s.plan !== 'one_time' && !s.cancelled_at && <span className="pill payment_issue">Hasn’t set up autopay</span>
+                s.plan !== 'one_time' && !s.cancelled_at && <span className="pill payment_issue">Hasn’t paid yet</span>
               )}
               {(s.initial_fee_cents ?? 0) > 0 && (
                 <span className="pill payment_issue">Initial cleanup: +${(s.initial_fee_cents ?? 0) / 100} · make it the last stop</span>

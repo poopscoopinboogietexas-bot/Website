@@ -56,6 +56,7 @@ export default function ClientEdit() {
           address: signup.address,
           plan: signup.plan === 'biweekly' ? 'biweekly' : 'weekly',
           price_cents: monthlyPriceCents(signup.plan === 'biweekly' ? 'biweekly' : 'weekly', signup.dog_count),
+          ...(signup.gate_code ? { gate_code: signup.gate_code } : {}),
           ...(signup.bag_backup ? { bag_backup: signup.bag_backup } : {}),
           ...(signup.blocked_days?.length ? { blocked_days: signup.blocked_days } : {}),
           ...(typeof signup.assigned_day === 'number' ? { service_day: signup.assigned_day } : {}),

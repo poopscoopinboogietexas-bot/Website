@@ -1,6 +1,8 @@
 // Stripe tells this function when someone pays, a payment fails, or autopay is cancelled,
 // and it updates the customer in the app:
 //   paid            -> Active, "paid through" moves to the end of the new month
+//   prepaid         -> (1 month or 3 months paid once, no autopay) Active, "paid through" moves
+//                      1 or 3 months ahead
 //   payment failed  -> Payment issue (after 7 days the staff app pauses them and they go on the Call list)
 //   cancel at end   -> shows "Wants to cancel" on the Clients page
 //   ended           -> Cancelled
@@ -13,6 +15,19 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })
+/** The day before the same date `months` later, counting on from `from` (YYYY-MM-DD). */
+function addMonths(from: string, months: number) {
+  const d = new Date(from + 'T12:00:00Z')
+  const day = d.getUTCDate()
+  d.setUTCDate(1)
+  d.setUTCMonth(d.getUTCMonth() + months)
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
+  d.setUTCDate(Math.min(day, last))
+  return new Date(d.getTime() - 86_400_000).toISOString().slice(0, 10)
+}
+const PREPAID_MONTHS: Record<string, number> = { one_month: 1, three_months: 3 }
+const nextDay = (d: string) => new Date(new Date(d + 'T12:00:00Z').getTime() + 86_400_000).toISOString().slice(0, 10)
+
 const dateOf = (unix: number) => new Date(unix * 1000).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })
 
 /** Checks Stripe's signature so nobody else can fake a payment. */
@@ -69,6 +84,32 @@ async function handle(event: Obj) {
   const o: Obj = event.data.object
   const customer: string | null = typeof o.customer === 'string' ? o.customer : (o.customer?.id ?? null)
   const { client_id, signup_id } = ids(o)
+
+  // Prepaid (1 month or 3 months, paid once): no subscription and no invoices follow.
+  if (event.type === 'checkout.session.completed' && o.mode === 'payment') {
+    const months = Object.hasOwn(PREPAID_MONTHS, o.metadata?.term ?? '') ? PREPAID_MONTHS[o.metadata.term] : 0
+    if (!months || o.payment_status !== 'paid') return
+    const client = await findClient(customer, client_id, signup_id)
+    // Paying again before the paid time runs out adds on to the end of it.
+    const current: string | null = client ? client.paid_through : null
+    const start = current && current >= today() ? nextDay(current) : today()
+    const paidThrough = addMonths(start, months)
+    if (client) {
+      await admin
+        .from('clients')
+        .update({
+          stripe_customer_id: customer ?? client.stripe_customer_id,
+          status: client.status === 'cancelled' ? 'cancelled' : 'active',
+          payment_issue_since: null,
+          initial_fee_paid: true,
+          paid_through: paidThrough,
+        })
+        .eq('id', client.id)
+    } else if (signup_id) {
+      await admin.from('signups').update({ stripe_customer_id: customer, paid_through: paidThrough }).eq('id', signup_id)
+    }
+    return
+  }
 
   switch (event.type) {
     case 'checkout.session.completed':

@@ -190,6 +190,14 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const body = JSON.parse(String(init.body ?? '{}'))
     return body.action === 'change' ? reply({ ok: true }) : reply({ error: 'not_set_up' }, 503)
   }
+  // Complete-job email (supabase.functions is rebuilt on every use, so this has to be caught here).
+  if (url.pathname === '/functions/v1/complete-visit') {
+    const body = JSON.parse(String(init.body ?? '{}'))
+    const visit = db.visits.find((v) => v.id === body.visit_id)
+    if (!visit?.yard_photo_path || !visit?.gate_photo_path) return reply({ ok: false, error: 'Add both the yard and gate photos first.' })
+    Object.assign(visit, { status: 'complete', completed_at: new Date().toISOString(), emailed_at: new Date().toISOString() })
+    return reply({ ok: true, emailed: true })
+  }
   if (url.pathname.startsWith('/rest/v1/rpc/')) return reply(null, 204)
   if (url.pathname.startsWith('/rest/v1/')) return handleRest(url, init)
   return realFetch(input, init)
@@ -235,14 +243,6 @@ const photos = new Map<string, string>()
   },
   createSignedUrl: async (path: string) => ({ data: { signedUrl: photos.get(path) ?? SAMPLE_PHOTO }, error: null }),
 })
-
-// ---- Complete-job email ----
-;(supabase.functions as any).invoke = async (_name: string, opts: { body: any }) => {
-  const visit = db.visits.find((v) => v.id === opts.body.visit_id)
-  if (!visit?.yard_photo_path || !visit?.gate_photo_path) return { data: { ok: false, error: 'Add both the yard and gate photos first.' }, error: null }
-  Object.assign(visit, { status: 'complete', completed_at: new Date().toISOString(), emailed_at: new Date().toISOString() })
-  return { data: { ok: true, emailed: true }, error: null }
-}
 
 // ---- Banner ----
 const banner = document.createElement('div')
