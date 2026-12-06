@@ -216,8 +216,8 @@ export default function Signup() {
                 {form.last_cleaned && (
                   <div className={`alert ${fee ? 'warn' : 'ok'}`}>
                     {fee
-                      ? `One-time cleanup fee: +$${fee / 100} on your first bill only, so your first bill is ${money(monthly + fee)}. If the yard needs a lot more than that, we’ll text you a photo and price before we start.`
-                      : `No cleanup fee. Your first bill is just your plan, ${money(monthly)}.`}
+                      ? `One-time cleanup fee: +$${fee / 100} on your first bill only, so your first bill is ${money(today)}. If the yard needs a lot more than that, we’ll text you a photo and price before we start.`
+                      : `No cleanup fee. Your first bill is just your plan, ${money(today)}.`}
                   </div>
                 )}
                 <div className="field">
