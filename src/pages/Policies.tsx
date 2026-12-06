@@ -34,7 +34,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
   {
     title: 'Prices and payment',
     items: [
-      'Weekly service is $60 a month and every other week is $40 a month, for 1 to 3 dogs. Each dog after 3 adds $10 a month, up to 8 dogs ($110 weekly or $90 every other week). One-time cleanups start at $60.',
+      'Weekly service is $60 a month and every other week is $40 a month, for 1 to 3 dogs. Each dog after 3 adds $10 a month, up to 8 dogs ($110 weekly or $90 every other week). One-time cleanups start at $60 for 1 to 3 dogs and go up with how long it’s been and how many dogs you have. The sign-up page shows your exact price.',
       'If your yard hasn’t been cleaned in a while, there’s a one-time cleanup fee on your first payment only: free under 2 weeks, $15 for 2 to 4 weeks, $30 for 1 to 2 months, $50 for over 2 months. If the yard needs a lot more than that, we text you a photo and the price before we start.',
       'You pay by card with autopay. Your first payment is the day you sign up, and your plan renews on that same day each month.',
       'Payments are handled by Stripe. We never see or store your card number.',

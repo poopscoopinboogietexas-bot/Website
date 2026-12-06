@@ -95,7 +95,7 @@ Start in **test mode** (fake cards, no real money), then switch to live at the e
 8. **Test it.** Run the database updates at the top of this page if you haven't yet. Sign up on the website with an email you can check, tap **Set up autopay**, and pay with card `4242 4242 4242 4242`, any future date, any 3 digits. In the staff app, **Clients → New sign-ups** should show "Autopay on". Log in as that customer and try **Manage payments** and **Cancel my service**.
 9. **Go live.** Turn test mode off and repeat steps 3, 4, 5 and 7 in live mode (Stripe keeps test and live settings separate). In Supabase, replace the two secrets with the live ones (`sk_live_…` and the live `whsec_…`). Then delete the test customer from the staff app.
 
-If you change someone's price in the staff app (more dogs, say), change it in Stripe too: **Customers → their name → subscription → Update**. One-time cleanups aren't on autopay; send those a **Payment link** from Stripe.
+If you change someone's price in the staff app (more dogs, say), change it in Stripe too: **Customers → their name → subscription → Update**. One-time cleanups aren't on autopay. The sign-up shows the customer their price (see `oneTimeCents` in src/lib/business.ts: $60 + time fee + $10/$15/$20 per dog after 3) and staff see it on the sign-up; send those a **Payment link** or invoice from Stripe for that amount.
 
 ## 5. Put it on your phones
 
