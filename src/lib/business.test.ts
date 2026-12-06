@@ -6,8 +6,8 @@ describe('oneTimeCents', () => {
     expect(oneTimeCents(1, 'under_2_weeks')).toBe(6000)
     expect(oneTimeCents(3, 'under_2_weeks')).toBe(6000)
   })
-  it('adds $10 and the time fee for each dog after 3', () => {
-    expect(oneTimeCents(5, '1_2_months')).toBe(6000 + 2000 + 3000 * 3)
-    expect(oneTimeCents(12, 'over_2_months')).toBe(65000)
+  it('adds $10 for each dog after 3, plus the time fee once', () => {
+    expect(oneTimeCents(5, '1_2_months')).toBe(6000 + 2000 + 3000)
+    expect(oneTimeCents(12, 'over_2_months')).toBe(20000)
   })
 })

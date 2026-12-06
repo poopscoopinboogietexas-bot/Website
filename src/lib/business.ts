@@ -56,13 +56,12 @@ export function cleanupFeeCents(lastCleaned: LastCleaned | '' | null | undefined
 
 /**
  * One-time cleanup price: $60 for 1–3 dogs, +$10 for each dog after 3, plus the
- * time fee (above) once for the first 3 dogs and again for every extra dog.
- * Example: 12 dogs, over 2 months = $60 + $90 + $50 × 10 = $650.
+ * time fee (above) once. Example: 12 dogs, over 2 months = $60 + $90 + $50 = $200.
  */
 export const ONE_TIME_BASE_CENTS = 6000
 export function oneTimeCents(dogCount: number, lastCleaned: LastCleaned | '' | null | undefined): number {
   const extra = Math.max(0, dogCount - 3)
-  return ONE_TIME_BASE_CENTS + extra * 1000 + cleanupFeeCents(lastCleaned) * (1 + extra)
+  return ONE_TIME_BASE_CENTS + extra * 1000 + cleanupFeeCents(lastCleaned)
 }
 
 /** Work day used to plan routes and arrival times. Times are minutes after midnight. */
@@ -155,7 +154,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'How much does it cost?',
-    a: 'Weekly service is $60 a month and every other week is $40 a month, for 1–3 dogs. Each dog after 3 adds $10 a month (so 4 dogs is $70 or $50), and it tops out at 8 dogs: $110 or $90. If your yard hasn’t been cleaned in a while, there’s a one-time cleanup fee on your first bill: free if it’s been under 2 weeks, $15 for 2–4 weeks, $30 for 1–2 months, and $50 for over 2 months. A one-time cleanup is $60 for 1–3 dogs if the yard was cleaned recently. Each dog after 3 adds $10, and the time fee above is charged once plus once more for each dog after 3. The sign-up page shows your exact price. If it’s much worse than expected, we’ll text you a photo and the new price before we start.',
+    a: 'Weekly service is $60 a month and every other week is $40 a month, for 1–3 dogs. Each dog after 3 adds $10 a month (so 4 dogs is $70 or $50), and it tops out at 8 dogs: $110 or $90. If your yard hasn’t been cleaned in a while, there’s a one-time cleanup fee on your first bill: free if it’s been under 2 weeks, $15 for 2–4 weeks, $30 for 1–2 months, and $50 for over 2 months. A one-time cleanup is $60 for 1–3 dogs if the yard was cleaned recently. Each dog after 3 adds $10, plus the same time fee as above. The sign-up page shows your exact price. If it’s much worse than expected, we’ll text you a photo and the new price before we start.',
   },
   {
     q: 'What if my grass is long?',
