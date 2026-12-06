@@ -70,7 +70,9 @@ export default function Clients() {
                 s.plan !== 'one_time' && !s.cancelled_at && <span className="pill payment_issue">Hasn’t paid yet</span>
               )}
               {(s.initial_fee_cents ?? 0) > 0 && (
-                <span className="pill payment_issue">Initial cleanup: +${(s.initial_fee_cents ?? 0) / 100} · make it the last stop</span>
+                <span className="pill payment_issue">
+                  {s.plan === 'one_time' ? `One-time cleanup price: $${(s.initial_fee_cents ?? 0) / 100}` : `Initial cleanup: +$${(s.initial_fee_cents ?? 0) / 100}`} · make it the last stop
+                </span>
               )}
               {s.notes && <span className="muted">“{s.notes}”</span>}
               <div className="row">

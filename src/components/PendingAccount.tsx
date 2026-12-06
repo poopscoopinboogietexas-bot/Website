@@ -105,6 +105,12 @@ export default function PendingAccount({ email }: { email: string }) {
                 <dd>{lastCleaned}</dd>
               </>
             )}
+            {oneTime && fee > 0 && (
+              <>
+                <dt>Cleanup price</dt>
+                <dd>{money(fee)}</dd>
+              </>
+            )}
             {monthly !== null && (
               <>
                 <dt>First bill</dt>
