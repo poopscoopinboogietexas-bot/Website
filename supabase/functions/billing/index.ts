@@ -19,7 +19,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 const SITE = 'https://poopscoopinboogie.org/'
 
 // Keep in step with src/lib/business.ts.
-const PLAN_BASE_CENTS: Record<string, number> = { weekly: 6000, biweekly: 4000 }
+const PLAN_BASE_CENTS: Record<string, number> = { weekly: 9000, biweekly: 5000 }
 const DOGS_INCLUDED = 3
 const DOGS_MAX_PRICED = 8
 const EXTRA_DOG_CENTS = 1000

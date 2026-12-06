@@ -36,7 +36,7 @@ export default function Home() {
             <p className="eyebrow">Dog poop pickup · Tyler, Lindale &amp; Chandler</p>
             <h1 className="hero-title">{BUSINESS.tagline}</h1>
             <p className="hero-price">
-              Starting at only <strong>$40/month</strong>
+              Just <strong>$25 a visit</strong>
             </p>
             <p className="hero-sub">
               Weekly yard cleanup from a family-operated local business. Photo proof after every visit, no contracts, and germ-safe tools.
@@ -83,7 +83,7 @@ export default function Home() {
                 </article>
               ))}
             </div>
-            <p className="muted center-text">Pay monthly with autopay, 1 month at a time, or 3 months up front and save 10%. No contracts. Cancel anytime from your account page. 8 or more dogs tops out at $110 a month. Yard not cleaned lately? A one-time cleanup fee is added to your first bill: $15 (2–4 weeks), $30 (1–2 months) or $50 (over 2 months).</p>
+            <p className="muted center-text">Pay monthly with autopay, 1 month at a time, or 3 months up front and save 10%. No contracts. Cancel anytime from your account page. 8 or more dogs tops out at $140 a month. Yard not cleaned lately? A one-time cleanup fee is added to your first bill: $15 (2–4 weeks), $30 (1–2 months) or $50 (over 2 months).</p>
           </div>
         </section>
 

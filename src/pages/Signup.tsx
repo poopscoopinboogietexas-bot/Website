@@ -36,6 +36,8 @@ export default function Signup() {
   const extraDogs = Math.max(0, form.dog_count - DOGS_INCLUDED)
   const monthly = monthlyPriceCents(plan, form.dog_count)
   const [bookedDay, setBookedDay] = useState<number | null>(null)
+  // A customer who needs one weekday: every other weekday goes into blocked_days, so booking picks that day.
+  const [wantDay, setWantDay] = useState<number | null>(null)
   const [payBusy, setPayBusy] = useState(false)
   const [payMsg, setPayMsg] = useState('')
   const term = form.pay_term
@@ -127,7 +129,7 @@ export default function Signup() {
       <header className="stack" style={{ alignItems: 'center', textAlign: 'center' }}>
         <img src="./logo.png" alt="Poop Scoopin' Boogie" style={{ width: 180 }} />
         <h1>{BUSINESS.tagline}</h1>
-        <div className="muted">Weekly or every-other-week dog poop pickup in Tyler, Lindale and Chandler, starting at only $40/month. You get a photo of your clean yard and latched gate after every visit.</div>
+        <div className="muted">Weekly or every-other-week dog poop pickup in Tyler, Lindale and Chandler, just $25 a visit. You get a photo of your clean yard and latched gate after every visit.</div>
       </header>
 
       {done ? (
@@ -284,8 +286,32 @@ export default function Signup() {
               </label>
             </div>
             <div className="muted">At least 8 characters. You’ll use your email and this password to log in and see your visit photos.</div>
+            {subscription && (
+              <label className="field">
+                Do you need a certain day?
+                <select
+                  id="want-day"
+                  value={wantDay === null ? '' : String(wantDay)}
+                  onChange={(e) => {
+                    const d = e.target.value === '' ? null : Number(e.target.value)
+                    setWantDay(d)
+                    set('blocked_days', d === null ? [] : WORK_DAY.days.filter((x) => x !== d))
+                  }}
+                >
+                  <option value="">Any day works, you pick</option>
+                  {WORK_DAY.days.map((d) => (
+                    <option key={d} value={d}>
+                      {DAYS[d]}s only
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {wantDay !== null && subscription ? (
+              <div className="muted">We’ll book you on {DAYS[wantDay]}s. If {DAYS[wantDay]} is full, we’ll text you to work it out.</div>
+            ) : (
             <div className="field">
-              We book your service day for you. Are there any days that don’t work for you? (Like trash pickup day.)
+              {subscription ? 'Any days that don’t work for you? (Like trash pickup day.)' : 'Any days that don’t work for you?'}
               <div className="row">
                 {WORK_DAY.days.map((d) => (
                   <label key={d} className="check" style={{ padding: 0 }}>
@@ -302,6 +328,7 @@ export default function Signup() {
                 ))}
               </div>
             </div>
+            )}
             <label className="field">
               Gate code or lock combo (if you have one)
               <input id="su-gate-code" value={form.gate_code} onChange={(e) => set('gate_code', e.target.value)} placeholder="Leave blank if there isn’t one" maxLength={60} autoComplete="off" />
