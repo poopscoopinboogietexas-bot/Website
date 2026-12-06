@@ -256,6 +256,8 @@ textarea { min-height: 72px; resize: vertical; }
 .band { padding: 40px 16px; }
 .band.alt { background: var(--pink-soft); border-block: 2px solid var(--ink); }
 .band.cta { background: var(--denim); color: #fff; }
+.band.commercial { background: var(--denim-soft); border-block: 2px solid var(--ink); }
+.band.commercial p { max-width: 40rem; margin: 0 auto; }
 .band.cta .section-title { color: #fff; }
 .band-inner { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 .section-title { font-size: clamp(1.6rem, 4vw, 2.2rem); color: var(--pink-deep); }

@@ -54,6 +54,12 @@ export default function Home() {
                 Questions? Call or text <a href={phoneLink()}>{BUSINESS.phone}</a>
               </p>
             )}
+            <p className="hero-call">
+              Apartments and businesses:{' '}
+              <a href="#commercial" onClick={(e) => { e.preventDefault(); document.getElementById('commercial')?.scrollIntoView({ behavior: 'smooth' }) }}>
+                now offering commercial quotes
+              </a>
+            </p>
           </div>
           <img className="hero-logo" src="./logo.png" alt="Poop Scoopin' Boogie: a basset hound next to a scooper in pink cowboy boots" />
         </section>
@@ -113,6 +119,24 @@ export default function Home() {
                 <strong>Local.</strong> We live in Tyler. You can call or text a real person at <a href={phoneLink()}>{BUSINESS.phone}</a>.
               </li>
             </ul>
+          </div>
+        </section>
+
+        <section className="band commercial" id="commercial">
+          <div className="band-inner center-text">
+            <p className="eyebrow">Now offering commercial quotes</p>
+            <h2 className="section-title">Apartments, HOAs, parks and businesses</h2>
+            <p>
+              Keep your dog park and pet areas clean for residents and guests. We come once or twice a week and send photo proof after every visit. One monthly invoice, no contracts.
+            </p>
+            <div className="row" style={{ justifyContent: 'center' }}>
+              <a href={phoneLink()} className="btn primary big-inline">
+                Call or text {BUSINESS.phone}
+              </a>
+              <a href={`mailto:${BUSINESS.email}?subject=Commercial%20quote`} className="btn big-inline">
+                Email for a quote
+              </a>
+            </div>
           </div>
         </section>
 
