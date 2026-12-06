@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PublicLayout from '../components/PublicLayout'
-import { BUSINESS, CLEANUP_FEES, cleanupFeeCents, DOGS_INCLUDED, EXTRA_DOG_CENTS, monthlyPriceCents, PLAN_BASE_CENTS, PAY_TERMS, PLANS as PLAN_INFO, SERVICE_AREA, termCents, type PayTerm, WORK_DAY, type LastCleaned } from '../lib/business'
+import { BUSINESS, CLEANUP_FEES, cleanupFeeCents, DOGS_INCLUDED, oneTimeCents, EXTRA_DOG_CENTS, monthlyPriceCents, PLAN_BASE_CENTS, PAY_TERMS, PLANS as PLAN_INFO, SERVICE_AREA, termCents, type PayTerm, WORK_DAY, type LastCleaned } from '../lib/business'
 import { geocodeAll, miles } from '../lib/route'
 import { money } from '../lib/schedule'
 import { supabase } from '../lib/supabase'
@@ -31,6 +31,7 @@ export default function Signup() {
 
   const subscription = form.plan !== 'one_time'
   const fee = subscription ? cleanupFeeCents(form.last_cleaned) : 0
+  const oneTimePrice = oneTimeCents(form.dog_count, form.last_cleaned)
   const plan = form.plan === 'biweekly' ? 'biweekly' : 'weekly'
   const extraDogs = Math.max(0, form.dog_count - DOGS_INCLUDED)
   const monthly = monthlyPriceCents(plan, form.dog_count)
@@ -94,7 +95,7 @@ export default function Signup() {
     }
 
     // 2. Send their details to the team (shows up under New sign-ups).
-    const details = { ...(signupId ? { id: signupId } : {}), ...form, name: form.name.trim(), email, address, initial_fee_cents: fee, ...(point ? { lat: point.lat, lng: point.lng } : {}) }
+    const details = { ...(signupId ? { id: signupId } : {}), ...form, name: form.name.trim(), email, address, initial_fee_cents: subscription ? fee : oneTimePrice, ...(point ? { lat: point.lat, lng: point.lng } : {}) }
     let { error } = await supabase.from('signups').insert(details)
     if (error && /last_cleaned|initial_fee_cents|gate_code|bag_backup|blocked_days|pay_term|lat|lng/.test(error.message)) {
       // Database updates not run yet: put the newer answers in the notes instead.
@@ -183,9 +184,9 @@ export default function Signup() {
             <label className="field">
               How many dogs?
               <select id="dog_count" value={form.dog_count} onChange={(e) => set('dog_count', Number(e.target.value))}>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                {Array.from({ length: 15 }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>
-                    {n === 8 ? '8 or more' : n}
+                    {n === 15 ? '15 or more' : n}
                   </option>
                 ))}
               </select>
@@ -198,7 +199,7 @@ export default function Signup() {
                   : ` for up to ${DOGS_INCLUDED} dogs`}
               </div>
             )}
-            {subscription && (
+            {(
               <>
                 <label className="field">
                   When was your yard last cleaned?
@@ -213,14 +214,19 @@ export default function Signup() {
                     ))}
                   </select>
                 </label>
-                {form.last_cleaned && (
+                {!subscription && form.last_cleaned && (
+                  <div className="alert ok">
+                    Your one-time cleanup price: <strong>{money(oneTimePrice)}</strong>. If the yard needs a lot more than expected, we’ll text you a photo and price before we start.
+                  </div>
+                )}
+                {subscription && form.last_cleaned && (
                   <div className={`alert ${fee ? 'warn' : 'ok'}`}>
                     {fee
                       ? `One-time cleanup fee: +$${fee / 100} on your first bill only, so your first bill is ${money(today)}. If the yard needs a lot more than that, we’ll text you a photo and price before we start.`
                       : `No cleanup fee. Your first bill is just your plan, ${money(today)}.`}
                   </div>
                 )}
-                <div className="field">
+                {subscription && <div className="field">
                   How do you want to pay?
                   {PAY_TERMS.map((t) => (
                     <label key={t.value} className="check">
@@ -232,7 +238,7 @@ export default function Signup() {
                       </span>
                     </label>
                   ))}
-                </div>
+                </div>}
               </>
             )}
           </section>
@@ -312,7 +318,7 @@ export default function Signup() {
 
           {error && <div className="alert bad">{error}</div>}
           <button className="btn primary big" disabled={busy}>
-            {busy ? (payBusy ? 'Opening the payment page…' : 'Checking your address…') : subscription ? `Sign me up and pay ${money(today)}` : 'Sign me up'}
+            {busy ? (payBusy ? 'Opening the payment page…' : 'Checking your address…') : subscription ? `Sign me up and pay ${money(today)}` : form.last_cleaned ? `Book my ${money(oneTimePrice)} cleanup` : 'Sign me up'}
           </button>
           <div className="muted" style={{ textAlign: 'center' }}>
             By signing up, you agree to our <Link to="/policies">policies</Link>.
