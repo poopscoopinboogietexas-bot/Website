@@ -34,7 +34,7 @@ const BLANK: ClientDraft = {
   plan: 'weekly',
   service_day: 2,
   biweekly_anchor: null,
-  price_cents: 6000,
+  price_cents: 9000,
   status: 'active',
   payment_issue_since: null,
   paid_through: null,

@@ -129,7 +129,7 @@ export default function Signup() {
       <header className="stack" style={{ alignItems: 'center', textAlign: 'center' }}>
         <img src="./logo.png" alt="Poop Scoopin' Boogie" style={{ width: 180 }} />
         <h1>{BUSINESS.tagline}</h1>
-        <div className="muted">Weekly or every-other-week dog poop pickup in Tyler, Lindale and Chandler, starting at only $40/month. You get a photo of your clean yard and latched gate after every visit.</div>
+        <div className="muted">Weekly or every-other-week dog poop pickup in Tyler, Lindale and Chandler, just $25 a visit. You get a photo of your clean yard and latched gate after every visit.</div>
       </header>
 
       {done ? (
