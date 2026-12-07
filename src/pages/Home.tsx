@@ -56,9 +56,7 @@ export default function Home() {
             )}
             <p className="hero-call">
               Apartments and businesses:{' '}
-              <a href="#commercial" onClick={(e) => { e.preventDefault(); document.getElementById('commercial')?.scrollIntoView({ behavior: 'smooth' }) }}>
-                now offering commercial quotes
-              </a>
+              <Link to="/commercial">commercial service from $400 a month</Link>
             </p>
           </div>
           <img className="hero-logo" src="./logo.png" alt="Poop Scoopin' Boogie: a basset hound next to a scooper in pink cowboy boots" />
@@ -141,6 +139,9 @@ export default function Home() {
                 Email for a quote
               </a>
             </div>
+            <Link to="/commercial" className="btn">
+              See commercial plans and pricing
+            </Link>
           </div>
         </section>
 
