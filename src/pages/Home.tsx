@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import PublicLayout from '../components/PublicLayout'
+import QuoteButtons from '../components/QuoteButtons'
 import { useAuth } from '../lib/auth'
 import { BUSINESS, phoneLink, FAQS, PLANS } from '../lib/business'
 
@@ -56,7 +57,7 @@ export default function Home() {
             )}
             <p className="hero-call">
               Apartments and businesses:{' '}
-              <Link to="/commercial">see our commercial services</Link>
+              <Link to="/commercial">commercial service from $249 a month</Link>
             </p>
           </div>
           <img className="hero-logo" src="./logo.png" alt="Poop Scoopin' Boogie: a basset hound next to a scooper in pink cowboy boots" />
@@ -131,17 +132,10 @@ export default function Home() {
               <strong>Pet waste stations too.</strong> We can set up bag dispensers and trash cans for your dog park, to buy or rent. On every visit we restock
               the dog bags, empty the cans and put in fresh trash bags.
             </p>
-            <div className="row" style={{ justifyContent: 'center' }}>
-              <a href={phoneLink()} className="btn primary big-inline">
-                Call or text {BUSINESS.phone}
-              </a>
-              <a href={`mailto:${BUSINESS.email}?subject=Commercial%20quote`} className="btn big-inline">
-                Email for a quote
-              </a>
-            </div>
-            <Link to="/commercial" className="btn">
-              See commercial services
-            </Link>
+            <p>
+              <Link to="/commercial">See all commercial services and prices</Link>
+            </p>
+            <QuoteButtons />
           </div>
         </section>
 
