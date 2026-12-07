@@ -61,6 +61,8 @@ export default function Signup() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(form.email.trim()))
+      return setError('Check your email address. It should look like name@gmail.com.')
     if (password.length < 8) return setError('Pick a password with at least 8 characters.')
     if (password !== confirm) return setError('The two passwords don’t match.')
     setBusy(true)
@@ -258,7 +260,7 @@ export default function Signup() {
               </label>
               <label className="field">
                 Email
-                <input id="su-email" type="email" autoComplete="email" value={form.email} onChange={(e) => set('email', e.target.value)} required />
+                <input id="su-email" type="email" autoComplete="email" placeholder="name@gmail.com" value={form.email} onChange={(e) => set('email', e.target.value)} required />
               </label>
             </div>
             <div className="muted">
