@@ -17,7 +17,8 @@ import { cleanupPending } from '../lib/texts'
 import { monthlyPriceCents } from '../lib/business'
 import BestDay from '../components/BestDay'
 import { phoneDigits, smsLink, welcomeEmailLink, welcomeText } from '../lib/texts'
-import { WORK_DAY } from '../lib/business'
+import { arrivalWindow, SLOT_TIMES, WORK_DAY } from '../lib/business'
+import { clock } from '../lib/route'
 
 type DogDraft = Omit<Dog, 'id' | 'client_id'> & { id?: string }
 type ClientDraft = Omit<Client, 'id' | 'dogs'>
@@ -60,6 +61,7 @@ export default function ClientEdit() {
           ...(signup.bag_backup ? { bag_backup: signup.bag_backup } : {}),
           ...(signup.blocked_days?.length ? { blocked_days: signup.blocked_days } : {}),
           ...(typeof signup.assigned_day === 'number' ? { service_day: signup.assigned_day } : {}),
+          ...(typeof signup.assigned_time === 'number' ? { service_time: signup.assigned_time } : {}),
           instructions: signup.notes,
           ...((signup.initial_fee_cents ?? 0) > 0 ? { initial_fee_cents: signup.initial_fee_cents, initial_fee_paid: false } : {}),
           // Paid at sign-up: keep the Stripe link so future payments find this client.
@@ -81,6 +83,7 @@ export default function ClientEdit() {
   const [saving, setSaving] = useState(false)
   // Day on file when the page opened; a new or changed day offers a welcome message after saving.
   const [savedDay, setSavedDay] = useState<number | null>(null)
+  const [savedTime, setSavedTime] = useState<number | null>(null)
   const [welcome, setWelcome] = useState<{ id: string } | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -93,6 +96,7 @@ export default function ClientEdit() {
         void _id
         setForm(rest)
         setSavedDay(rest.service_day)
+        setSavedTime(rest.service_time ?? null)
         setDogs(d ?? [])
       })
       .catch(() => setError('Could not load this client.'))
@@ -166,12 +170,13 @@ export default function ClientEdit() {
     if (body.stripe_subscription_id === undefined) delete body.stripe_subscription_id
     if (body.cancel_requested_at === undefined) delete body.cancel_requested_at
     if (body.stripe_customer_id === undefined) delete body.stripe_customer_id
+    if (body.service_time === undefined) delete body.service_time
     const res = isNew
       ? await supabase.from('clients').insert(body).select('id').single()
       : await supabase.from('clients').update(body).eq('id', clientId!).select('id').single()
     if (res.error) {
       setError(
-        /reminder_texts|done_texts|initial_fee|bag_backup|blocked_days|stripe_subscription_id|cancel_requested_at/.test(res.error.message)
+        /reminder_texts|done_texts|initial_fee|bag_backup|blocked_days|stripe_subscription_id|cancel_requested_at|service_time/.test(res.error.message)
           ? 'Could not save: this needs the database updates on the list in SETUP.md (pending-updates.sql).'
           : 'Could not save. Check that name, address and day are filled in.',
       )
@@ -187,11 +192,20 @@ export default function ClientEdit() {
     }
     if (signup) await supabase.from('signups').update({ handled: true }).eq('id', signup.id)
     setSaving(false)
-    if (form.status !== 'cancelled' && form.service_day !== savedDay && (form.phone || form.email)) {
+    const newTime = form.service_time ?? null
+    if (form.status !== 'cancelled' && (form.service_day !== savedDay || newTime !== savedTime) && (form.phone || form.email)) {
       setSavedDay(form.service_day)
+      setSavedTime(newTime)
       setWelcome({ id })
       window.scrollTo(0, 0)
     } else navigate('/app/clients')
+  }
+
+  // Moving to another day: take the first open half hour there (staff can still change it).
+  async function pickDay(day: number) {
+    set('service_day', day)
+    const { data, error: slotError } = await supabase.rpc('free_slot', { p_day: day, p_skip_client: clientId ?? null })
+    if (!slotError) set('service_time', typeof data === 'number' ? data : null)
   }
 
   async function addNote() {
@@ -345,7 +359,7 @@ export default function ClientEdit() {
             </label>
             <label className="field">
               Day
-              <select id="service_day" value={form.service_day} onChange={(e) => set('service_day', Number(e.target.value))}>
+              <select id="service_day" value={form.service_day} onChange={(e) => pickDay(Number(e.target.value))}>
                 {DAYS.map((d, i) => (
                   <option key={d} value={i}>
                     {d}
@@ -353,11 +367,29 @@ export default function ClientEdit() {
                 ))}
               </select>
             </label>
+            <label className="field">
+              Start time
+              <select
+                id="service_time"
+                value={typeof form.service_time === 'number' ? String(form.service_time) : ''}
+                onChange={(e) => set('service_time', e.target.value === '' ? null : Number(e.target.value))}
+              >
+                <option value="">No time yet</option>
+                {SLOT_TIMES.map((t) => (
+                  <option key={t} value={t}>
+                    {clock(t)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
+          {typeof form.service_time === 'number' && (
+            <div className="muted">They see: arriving between {arrivalWindow(form.service_time)}. Keep each yard at least 30 minutes from the others that day.</div>
+          )}
           {(form.blocked_days ?? []).includes(form.service_day) && (
             <div className="alert warn">{DAYS[form.service_day]} doesn’t work for them. Pick another day.</div>
           )}
-          <BestDay address={form.address} clientId={clientId} blockedDays={form.blocked_days ?? []} onPick={(day) => set('service_day', day)} />
+          <BestDay address={form.address} clientId={clientId} blockedDays={form.blocked_days ?? []} onPick={(day) => pickDay(day)} />
           <div className="field">
             Days that don’t work for them
             <div className="row">

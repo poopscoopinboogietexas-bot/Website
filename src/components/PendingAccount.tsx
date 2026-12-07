@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import CancelService from './CancelService'
 import ChangePlan from './ChangePlan'
 import { niceDate, openBilling } from '../lib/billing'
-import { BUSINESS, CLEANUP_FEES, monthlyPriceCents, phoneLink, PLANS, WORK_DAY } from '../lib/business'
+import { BUSINESS, CLEANUP_FEES, monthlyPriceCents, phoneLink, PLANS, WORK_DAY, arrivalWindow } from '../lib/business'
 import { money } from '../lib/schedule'
 import { supabase } from '../lib/supabase'
 import { DAYS, type Signup } from '../lib/types'
@@ -35,6 +35,7 @@ export default function PendingAccount({ email }: { email: string }) {
   const preferred = openDays.length === 1 ? openDays[0] : null
   const oneTime = signup?.plan === 'one_time'
   const day = typeof signup?.assigned_day === 'number' ? signup.assigned_day : null
+  const time = typeof signup?.assigned_time === 'number' ? signup.assigned_time : null
   const cancelled = !!signup?.cancelled_at
 
   return (
@@ -47,7 +48,7 @@ export default function PendingAccount({ email }: { email: string }) {
         <ol className="stack" style={{ gap: 6, margin: 0, paddingLeft: 20 }}>
           {day !== null ? (
             <li>
-              <strong>Your service day is {DAYS[day]}.</strong> We’ll text you to confirm your first visit.
+              <strong>Your service day is {DAYS[day]}{time !== null ? `, arriving between ${arrivalWindow(time)}` : ''}.</strong> We’ll text you to confirm your first visit.
             </li>
           ) : oneTime ? (
             <li>

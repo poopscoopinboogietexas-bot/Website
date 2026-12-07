@@ -41,10 +41,10 @@ function client(over: Row): Row {
   }
 }
 
-const c1 = client({ price_cents: 6000, name: 'Dana Whitfield', address: '4512 Hollytree Dr, Tyler, TX 75703', gate_code: '1987', access_notes: 'Left side gate, latch sticks', route_order: 10, phone: '(903) 555-0142' })
+const c1 = client({ service_time: 540, price_cents: 9000, name: 'Dana Whitfield', address: '4512 Hollytree Dr, Tyler, TX 75703', gate_code: '1987', access_notes: 'Left side gate, latch sticks', route_order: 10, phone: '(903) 555-0142' })
 const c2 = client({ blocked_days: [], initial_fee_cents: 3000, initial_fee_paid: false, name: 'Marcus Lee', address: '3207 Shiloh Rd, Tyler, TX 75703', instructions: 'Biscuit had diarrhea Monday. Scoop this yard last and spray boots.', route_order: 40, bag_backup: 'Beside the garage' })
-const c3 = client({ name: 'The Ramirez Family', address: '1820 Copeland Rd, Tyler, TX 75701', gate_code: '4400', route_order: 20, status: 'payment_issue', payment_issue_since: daysAgo(3), price_cents: 10000 })
-const c4 = client({ name: 'Linda Park', address: '905 S Broadway Ave, Tyler, TX 75701', access_notes: 'Back gate by the garage', route_order: 30, plan: 'biweekly', biweekly_anchor: today, price_cents: 6000 })
+const c3 = client({ service_time: 600, name: 'The Ramirez Family', address: '1820 Copeland Rd, Tyler, TX 75701', gate_code: '4400', route_order: 20, status: 'payment_issue', payment_issue_since: daysAgo(3), price_cents: 10000 })
+const c4 = client({ service_time: 570, name: 'Linda Park', address: '905 S Broadway Ave, Tyler, TX 75701', access_notes: 'Back gate by the garage', route_order: 30, plan: 'biweekly', biweekly_anchor: today, price_cents: 6000 })
 const c5 = client({ name: 'Tom Becker', address: '2214 Old Bullard Rd, Tyler, TX 75701', status: 'paused', payment_issue_since: daysAgo(9), phone: '(903) 555-0177' })
 const c7 = client({ name: 'Sam Ortiz', address: '3410 Troup Hwy, Tyler, TX 75701', service_day: tomorrowDay, phone: '(903) 555-0123', route_order: 10 })
 const c8 = client({ name: 'Kelly Brandt', address: '1200 E Grande Blvd, Tyler, TX 75703', service_day: tomorrowDay, phone: '(903) 555-0166', bag_disposal: 'take_away', route_order: 20 })
@@ -183,6 +183,8 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   // Open the demo with #/account after running localStorage.demoCustomer = '1' to see a customer's page.
   if (url.pathname === '/rest/v1/rpc/is_staff') return reply(!localStorage.getItem('demoCustomer'))
   if (url.pathname === '/rest/v1/rpc/signup_day') return reply(3)
+  if (url.pathname === '/rest/v1/rpc/signup_time') return reply(600)
+  if (url.pathname === '/rest/v1/rpc/free_slot') return reply(570)
   if (url.pathname === '/rest/v1/rpc/add_my_dog') return reply(uid())
   if (url.pathname === '/rest/v1/rpc/remove_my_dog') return reply(null, 204)
   // Payments: plan changes "work"; Stripe pages aren't part of the demo.

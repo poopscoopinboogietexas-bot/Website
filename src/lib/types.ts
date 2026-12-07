@@ -22,6 +22,8 @@ export interface Client {
   instructions: string
   plan: 'weekly' | 'biweekly'
   service_day: number
+  /** Start of their arrival window, minutes after midnight (540 = 9 AM). Missing until migration 0013 runs. */
+  service_time?: number | null
   biweekly_anchor: string | null
   price_cents: number
   status: ClientStatus
@@ -78,6 +80,8 @@ export interface Signup {
   blocked_days?: number[]
   /** Day the database booked at sign-up. Missing until migration 0008 runs. */
   assigned_day?: number | null
+  /** Start time the database booked at sign-up. Missing until migration 0013 runs. */
+  assigned_time?: number | null
   /** Missing until migration 0009 runs. */
   lat?: number | null
   lng?: number | null

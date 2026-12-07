@@ -30,8 +30,8 @@ export const phoneLink = (kind: 'tel' | 'sms' = 'tel') => `${kind}:+1${BUSINESS.
  * {first} = customer's first name, {day} = weekday name.
  */
 export const TEXTS = {
-  reminder: 'Hi {first}! Poop Scoopin’ Boogie is coming tomorrow ({day}) to scoop your yard. Please bring your dogs inside (a dog run is OK), leave the gate unlocked, and make sure we can reach your trash bin. Thanks!',
-  welcome: 'Hi {first}! Welcome to Poop Scoopin’ Boogie! Your service day is {day}. The night before, we’ll text you a reminder. Please bring your dogs inside (a dog run is OK) and make sure we can reach your trash bin. After each visit we email you photos of your clean yard and latched gate. Questions? Call or text (903) 347-2494.',
+  reminder: 'Hi {first}! Poop Scoopin’ Boogie is coming tomorrow ({day}){window} to scoop your yard. Please bring your dogs inside (a dog run is OK), leave the gate unlocked, and make sure we can reach your trash bin. Thanks!',
+  welcome: 'Hi {first}! Welcome to Poop Scoopin’ Boogie! Your service day is {day}{window}. The night before, we’ll text you a reminder. Please bring your dogs inside (a dog run is OK) and make sure we can reach your trash bin. After each visit we email you photos of your clean yard and latched gate. Questions? Call or text (903) 347-2494.',
   mow: 'Hi {first}! Poop Scoopin’ Boogie stopped by, but your grass is too tall for us to find everything safely, so we had to skip today. Please mow it before your next visit and we’ll get you all cleaned up. Thanks!',
   done: 'Hi {first}! Your yard is all scooped and the gate is latched. Photos are in your email. Thanks! – Poop Scoopin’ Boogie',
 }
@@ -72,6 +72,11 @@ export const WORK_DAY = {
   start: 9 * 60, // 9:00 AM
   end: 17 * 60, // 5:00 PM
   minutesPerYard: 15,
+  // Each booking gets its own start time, at least this far from any other booking that day
+  // (the database picks it: supabase/migrations/0013_arrival_windows.sql).
+  slotMinutes: 30,
+  // Customers see an arrival window this long, starting at their time: 9:00 -> "between 9 and 11 AM".
+  windowMinutes: 120,
   minutesFirstCleanup: 45,
   // Automatic booking at sign-up (the database does the booking; keep these in step with
   // supabase/migrations/0009_area_billing_cancel.sql): north Tyler gets Monday first, south
@@ -192,3 +197,24 @@ export const FAQS: { q: string; a: string }[] = [
     a: 'We’re a mom and son local business from Tyler, family operated from day one. We started Poop Scoopin’ Boogie so you can enjoy your yard instead of cleaning it.',
   },
 ]
+
+/** Short clock time: 540 -> "9", 570 -> "9:30", with AM/PM added by arrivalWindow. */
+function shortTime(minutes: number): { text: string; pm: boolean } {
+  const h24 = Math.floor(minutes / 60) % 24
+  const h = h24 % 12 === 0 ? 12 : h24 % 12
+  const m = minutes % 60
+  return { text: m ? `${h}:${String(m).padStart(2, '0')}` : String(h), pm: h24 >= 12 }
+}
+
+/** The arrival window customers see for a start time: 540 -> "9 and 11 AM" (read after "between"). */
+export function arrivalWindow(minutes: number): string {
+  const a = shortTime(minutes)
+  const b = shortTime(minutes + WORK_DAY.windowMinutes)
+  return a.pm === b.pm ? `${a.text} and ${b.text} ${b.pm ? 'PM' : 'AM'}` : `${a.text} ${a.pm ? 'PM' : 'AM'} and ${b.text} ${b.pm ? 'PM' : 'AM'}`
+}
+
+/** Start times staff can pick from: 9:00 AM to 4:30 PM, every half hour. */
+export const SLOT_TIMES = Array.from(
+  { length: (WORK_DAY.end - WORK_DAY.start) / WORK_DAY.slotMinutes },
+  (_, i) => WORK_DAY.start + i * WORK_DAY.slotMinutes,
+)

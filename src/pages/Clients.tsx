@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { clock } from '../lib/route'
 import { fetchClients } from '../lib/data'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/schedule'
@@ -62,7 +63,12 @@ export default function Clients() {
               {s.cancelled_at ? (
                 <span className="pill cancelled">Cancelled their sign-up</span>
               ) : (
-                typeof s.assigned_day === 'number' && <span className="pill dog">Booked: {DAYS[s.assigned_day]}</span>
+                typeof s.assigned_day === 'number' && (
+                  <span className="pill dog">
+                    Booked: {DAYS[s.assigned_day]}
+                    {typeof s.assigned_time === 'number' ? ` ${clock(s.assigned_time)}` : ''}
+                  </span>
+                )
               )}
               {s.paid_through ? (
                 <span className="pill active">{s.stripe_subscription_id ? 'Autopay on' : 'Prepaid'} · paid through {niceDate(s.paid_through)}</span>
@@ -117,7 +123,8 @@ export default function Clients() {
               </span>
               <span className="muted">{c.address}</span>
               <span className="muted">
-                {c.plan === 'weekly' ? 'Weekly' : 'Every other'} {DAYS[c.service_day]} · {money(c.price_cents)}/mo ·{' '}
+                {c.plan === 'weekly' ? 'Weekly' : 'Every other'} {DAYS[c.service_day]}
+                {typeof c.service_time === 'number' ? ` ${clock(c.service_time)}` : ''} · {money(c.price_cents)}/mo ·{' '}
                 {(c.dogs ?? []).length} dog{(c.dogs ?? []).length === 1 ? '' : 's'}
               </span>
             </span>

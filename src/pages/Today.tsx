@@ -4,7 +4,7 @@ import { fetchClients, fetchVisitsOn } from '../lib/data'
 import { isDueOn, localDate, mapsDirectionsUrl, money, weekdayOf } from '../lib/schedule'
 import { cleanupPending } from '../lib/texts'
 import { arrivalTimes, clock, fullRouteUrl, geocodeAll, getStartAddress, miles, setStartAddress, shortestOrder, type Point } from '../lib/route'
-import { WORK_DAY } from '../lib/business'
+import { arrivalWindow, WORK_DAY } from '../lib/business'
 import { supabase } from '../lib/supabase'
 import { DAYS, type Client, type Visit } from '../lib/types'
 
@@ -56,7 +56,7 @@ export default function Today() {
   }, [due, start])
 
   const plan = useMemo(() => {
-    if (!points) return { route: due, miles: null as number | null, missing: 0, origin: null as Point | null }
+    if (!points) return { route: [...due].sort((a, b) => (a.service_time ?? 9999) - (b.service_time ?? 9999)), miles: null as number | null, missing: 0, origin: null as Point | null }
     const origin = (start && points.get(start)) || null
     const located = (cs: Client[]) => cs.filter((c) => points.get(c.address)).map((c) => ({ item: c, point: points.get(c.address)! }))
     const regular = located(due.filter((c) => !cleanupPending(c)))
@@ -66,11 +66,15 @@ export default function Today() {
     const second = shortestOrder(lastPoint, cleanups)
     const unlocated = due.filter((c) => !points.get(c.address))
     // Addresses the map couldn't find keep their saved order, before the cleanups.
-    const route = [...first, ...unlocated.filter((c) => !cleanupPending(c)), ...second, ...unlocated.filter((c) => cleanupPending(c))]
+    const planned = [...first, ...unlocated.filter((c) => !cleanupPending(c)), ...second, ...unlocated.filter((c) => cleanupPending(c))]
+    // Customers with an arrival window come in time order; anyone without a time follows the shortest drive.
+    const timed = planned.filter((c) => typeof c.service_time === 'number').sort((a, b) => a.service_time! - b.service_time!)
+    const route = [...timed, ...planned.filter((c) => typeof c.service_time !== 'number')]
     let total = 0
     let prev = origin
-    for (const c of [...first, ...second]) {
-      const p = points.get(c.address)!
+    for (const c of route) {
+      const p = points.get(c.address)
+      if (!p) continue
       if (prev) total += miles(prev, p)
       prev = p
     }
@@ -83,7 +87,7 @@ export default function Today() {
       point: points?.get(c.address) ?? null,
       minutes: cleanupPending(c) ? WORK_DAY.minutesFirstCleanup : WORK_DAY.minutesPerYard,
     })),
-    { startMinutes: WORK_DAY.start, mph: WORK_DAY.mph, roadFactor: WORK_DAY.roadFactor },
+    { startMinutes: WORK_DAY.start, mph: WORK_DAY.mph, roadFactor: WORK_DAY.roadFactor, notBefore: route.map((c) => c.service_time ?? null) },
   )
   const finish = times.length ? times[times.length - 1].leave : null
   const overflow = times.filter((t) => t.leave > WORK_DAY.end).length
@@ -207,6 +211,12 @@ export default function Today() {
                 <strong>
                   {c.name}
                   {times[i] && v?.status !== 'complete' && <span className="muted"> · ~{clock(times[i].arrive)}</span>}
+                  {typeof c.service_time === 'number' && v?.status !== 'complete' && (
+                    <span className={times[i] && times[i].arrive > c.service_time + WORK_DAY.windowMinutes ? 'pill payment_issue' : 'muted'}>
+                      {' '}
+                      (between {arrivalWindow(c.service_time)})
+                    </span>
+                  )}
                 </strong>
                 <span className="muted">{c.address}</span>
                 <span className="row" style={{ gap: 6 }}>
