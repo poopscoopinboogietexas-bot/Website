@@ -89,7 +89,7 @@ export default function PendingAccount({ email }: { email: string }) {
             <dt>Plan</dt>
             <dd>
               {plan?.name ?? signup.plan}
-              {monthly !== null ? ` · ${money(monthly)}/month` : ' · from $60'}
+              {monthly !== null ? ` · ${money(monthly)}/month` : ' · from $40'}
             </dd>
             {signup.plan !== 'one_time' && !cancelled && (
               <dd style={{ gridColumn: '1 / -1' }}>
