@@ -72,8 +72,10 @@ export default function Clients() {
               )}
               {s.paid_through ? (
                 <span className="pill active">{s.stripe_subscription_id ? 'Autopay on' : 'Prepaid'} · paid through {niceDate(s.paid_through)}</span>
+              ) : s.one_time_paid_at ? (
+                <span className="pill active">Paid online · text them to pick a day</span>
               ) : (
-                s.plan !== 'one_time' && !s.cancelled_at && <span className="pill payment_issue">Hasn’t paid yet</span>
+                !s.cancelled_at && <span className="pill payment_issue">Hasn’t paid yet</span>
               )}
               {(s.initial_fee_cents ?? 0) > 0 && (
                 <span className="pill payment_issue">

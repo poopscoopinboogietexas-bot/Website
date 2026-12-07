@@ -28,7 +28,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         <img src="./logo.png" alt="Poop Scoopin' Boogie" />
         <div>
           <strong>{BUSINESS.name}</strong>
-          <div>Dog poop pickup in {BUSINESS.city}</div>
+          <div>Dog poop pickup in Tyler, Lindale &amp; Chandler, TX</div>
           {BUSINESS.phone && (
             <div>
               Call or text <a href={phoneLink()}>{BUSINESS.phone}</a>

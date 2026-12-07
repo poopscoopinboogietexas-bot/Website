@@ -5,6 +5,7 @@
 //                      body.term picks how they pay: "monthly" (autopay, the default),
 //                      "one_month" (pay one month once, no renewal) or "three_months"
 //                      (three months paid up front at 10% off, no renewal).
+//                      A one-time cleanup sign-up pays its cleanup price once (worked out here).
 //   action "portal":   open the Stripe customer portal (update card, receipts).
 //   action "cancel":   stop autopay at the end of the paid month.
 //   action "keep":     undo "cancel".
@@ -26,6 +27,12 @@ const EXTRA_DOG_CENTS = 1000
 const CLEANUP_FEES: Record<string, number> = { under_2_weeks: 0, '2_4_weeks': 1500, '1_2_months': 3000, over_2_months: 5000 }
 const PREPAID_MONTHS: Record<string, number> = { one_month: 1, three_months: 3 }
 const THREE_MONTH_DISCOUNT = 0.1
+// One-time cleanup: $40 for 1–3 dogs + the time fee + each dog after 3 ($10 / $15 / $20 by how long it's been).
+const ONE_TIME_BASE_CENTS = 4000
+function oneTimeCents(dogs: number, lastCleaned: string) {
+  const perDog = lastCleaned === '2_4_weeks' ? 1500 : lastCleaned === '1_2_months' || lastCleaned === 'over_2_months' ? 2000 : 1000
+  return ONE_TIME_BASE_CENTS + (CLEANUP_FEES[lastCleaned] ?? 0) + Math.max(0, dogs - DOGS_INCLUDED) * perDog
+}
 const PLAN_NAME: Record<string, string> = { weekly: 'Weekly scoopin’', biweekly: 'Every-other-week scoopin’' }
 
 const cors = {
@@ -138,7 +145,33 @@ Deno.serve(async (req) => {
     }
   }
   if (!who) return json({ error: 'no_account' }, 404)
-  if (who.plan === 'one_time') return json({ error: 'one_time' }, 400)
+
+  // One-time cleanup, paid at sign-up. The price is worked out here, not taken from the form.
+  if (who.plan === 'one_time') {
+    if (action !== 'checkout' || who.kind !== 'signup') return json({ error: 'one_time' }, 400)
+    if (who.row.one_time_paid_at) return json({ error: 'already_paying' }, 409)
+    try {
+      const amount = oneTimeCents(Number(who.row.dog_count) || 1, String(who.row.last_cleaned ?? 'under_2_weeks'))
+      const session = await stripe('checkout/sessions', {
+        mode: 'payment',
+        success_url: SITE + '#/account?paid=1',
+        cancel_url: safeReturn(body.return_url),
+        customer_email: who.email,
+        customer_creation: 'always',
+        'line_items[0][quantity]': '1',
+        'line_items[0][price_data][currency]': 'usd',
+        'line_items[0][price_data][unit_amount]': String(amount),
+        'line_items[0][price_data][product_data][name]': `One-time yard cleanup (${who.row.dog_count} dog${who.row.dog_count === 1 ? '' : 's'})`,
+        'metadata[term]': 'one_time',
+        'metadata[signup_id]': who.id,
+        'payment_intent_data[metadata][term]': 'one_time',
+        'payment_intent_data[metadata][signup_id]': who.id,
+      })
+      return json({ url: session.url })
+    } catch (e) {
+      return json({ error: e instanceof Error ? e.message : 'stripe_failed' }, 502)
+    }
+  }
 
   try {
     if (action === 'checkout') {

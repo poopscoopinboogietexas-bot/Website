@@ -19,7 +19,7 @@ export default function Signup() {
   const startPlan = PLANS.some((p) => p.value === params.get('plan')) ? params.get('plan')! : 'weekly'
   const [form, setForm] = useState({ name: '', phone: '', email: '', address: '', dog_count: 1, plan: startPlan, notes: '', gate_code: '', bag_backup: '', blocked_days: [] as number[], last_cleaned: '' as LastCleaned | '', pay_term: 'monthly' as PayTerm })
   const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   // 'check-email' = account made, waiting on the confirmation link; 'ready' = already logged in
   const [done, setDone] = useState<false | 'check-email' | 'ready'>(false)
@@ -48,14 +48,14 @@ export default function Signup() {
     setPayBusy(true)
     setPayMsg('')
     const { data, error } = await supabase.functions.invoke('billing', {
-      body: { action: 'checkout', signup_id: signupId, term, return_url: window.location.href },
+      body: { action: 'checkout', signup_id: signupId, term: subscription ? term : 'one_time', return_url: window.location.href },
     })
     if (!error && data?.url) {
       window.location.href = data.url
       return true
     }
     setPayBusy(false)
-    setPayMsg('Online payments aren’t switched on yet. We’ll text you a payment link before your first visit.')
+    setPayMsg('The payment page didn’t open. Tap the button to try again, or we’ll text you a payment link.')
     return false
   }
 
@@ -65,7 +65,6 @@ export default function Signup() {
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(form.email.trim()))
       return setError('Check your email address. It should look like name@gmail.com.')
     if (password.length < 8) return setError('Pick a password with at least 8 characters.')
-    if (password !== confirm) return setError('The two passwords don’t match.')
     setBusy(true)
     const email = form.email.trim()
 
@@ -123,7 +122,7 @@ export default function Signup() {
       return setError('Your login was made, but we couldn’t send your details. Text us and we’ll finish setting you up.')
     }
     // 3. Straight to the payment page. If it won't open, the thank-you page has a button to try again.
-    if (subscription && signupId && (await startAutopay())) return
+    if (signupId && (await startAutopay())) return
     setBusy(false)
     setDone(data.session ? 'ready' : 'check-email')
   }
@@ -164,6 +163,16 @@ export default function Signup() {
                 ? 'We got your info and will text you within a day to set up your cleanup.'
                 : 'We got your info and will text you your service day within a day. Your account page shows your sign-up and what happens next.'}
           </div>
+          {!subscription && signupId && (
+            <div className="card flat stack" style={{ gap: 8 }}>
+              <strong>Last step: pay for your cleanup</strong>
+              <div className="muted">You pay {money(oneTimePrice)} today. We text you within a day to pick the day.</div>
+              <button type="button" className="btn primary" onClick={startAutopay} disabled={payBusy}>
+                {payBusy ? 'Opening…' : `Pay ${money(oneTimePrice)}`}
+              </button>
+              {payMsg && <div className="alert warn">{payMsg}</div>}
+            </div>
+          )}
           {subscription && signupId && (
             <div className="card flat stack" style={{ gap: 8 }}>
               <strong>Last step: {term === 'monthly' ? 'set up autopay' : 'pay for your plan'}</strong>
@@ -286,16 +295,14 @@ export default function Signup() {
                 required
               />
             </label>
-            <div className="grid2">
-              <label className="field">
-                Create a password
-                <input id="su-password" type="password" autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required />
-              </label>
-              <label className="field">
-                Type it again
-                <input id="su-confirm" type="password" autoComplete="new-password" minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
-              </label>
-            </div>
+            <label className="field">
+              Create a password
+              <input id="su-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </label>
+            <label className="check" style={{ padding: 0 }}>
+              <input id="su-show-password" type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} />
+              <span>Show password</span>
+            </label>
             <div className="muted">At least 8 characters. You’ll use your email and this password to log in and see your visit photos.</div>
             <label className="field">
               Preferred service day
@@ -337,7 +344,7 @@ export default function Signup() {
 
           {error && <div className="alert bad">{error}</div>}
           <button className="btn primary big" disabled={busy}>
-            {busy ? (payBusy ? 'Opening the payment page…' : 'Checking your address…') : subscription ? `Sign me up and pay ${money(today)}` : form.last_cleaned ? `Book my ${money(oneTimePrice)} cleanup` : 'Sign me up'}
+            {busy ? (payBusy ? 'Opening the payment page…' : 'Checking your address…') : subscription ? `Sign me up and pay ${money(today)}` : `Book and pay ${money(oneTimePrice)}`}
           </button>
           <div className="muted" style={{ textAlign: 'center' }}>
             By signing up, you agree to our <Link to="/policies">policies</Link>.
