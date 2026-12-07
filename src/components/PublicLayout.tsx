@@ -15,6 +15,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
           <span>Poop Scoopin’ Boogie</span>
         </Link>
         <nav className="site-nav" aria-label="Site">
+          <NavLink to="/commercial">Commercial</NavLink>
           <NavLink to="/faq">FAQ</NavLink>
           <NavLink to={accountLink}>{session ? 'My account' : 'Log in'}</NavLink>
           <Link to="/signup" className="btn primary small">
@@ -27,7 +28,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         <img src="./logo.png" alt="Poop Scoopin' Boogie" />
         <div>
           <strong>{BUSINESS.name}</strong>
-          <div>Dog poop pickup in {BUSINESS.city}</div>
+          <div>Dog poop pickup in Tyler, Lindale &amp; Chandler, TX</div>
           {BUSINESS.phone && (
             <div>
               Call or text <a href={phoneLink()}>{BUSINESS.phone}</a>
@@ -41,6 +42,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         </div>
         <nav className="row" aria-label="Footer">
           <Link to="/signup">Sign up</Link>
+          <Link to="/commercial">Commercial</Link>
           <Link to="/faq">FAQ</Link>
           <Link to="/policies">Policies</Link>
           <Link to={accountLink}>{session ? 'My account' : 'Customer login'}</Link>

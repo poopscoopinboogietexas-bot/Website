@@ -178,7 +178,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Can I pick my service day?',
-    a: 'We book your day for you when you sign up, and we skip any days you tell us don’t work (like trash day). We keep neighbors on the same day so we spend our time scooping, not driving: north Tyler is usually Monday and south Tyler is usually Wednesday. Your day shows on the sign-up confirmation and your account page. We scoop Monday through Friday, 9 to 5.',
+    a: 'Yes. Pick your preferred service day when you sign up, and we give you a 2-hour arrival window on that day (like between 9 and 11 AM). Your day and window show on the sign-up confirmation and your account page. We scoop Monday through Friday, 9 to 5.',
   },
   {
     q: 'Will you text me?',

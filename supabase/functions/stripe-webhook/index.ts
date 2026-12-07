@@ -3,6 +3,9 @@
 //   paid            -> Active, "paid through" moves to the end of the new month
 //   prepaid         -> (1 month or 3 months paid once, no autopay) Active, "paid through" moves
 //                      1 or 3 months ahead
+//   one-time cleanup -> marks the sign-up paid (staff text them to set the day)
+//   paid sign-up    -> goes straight onto the schedule as a client, on the day and time
+//                      booked at sign-up (staff still send the welcome text)
 //   payment failed  -> Payment issue (after 7 days the staff app pauses them and they go on the Call list)
 //   cancel at end   -> shows "Wants to cancel" on the Clients page
 //   ended           -> Cancelled
@@ -27,6 +30,77 @@ function addMonths(from: string, months: number) {
 }
 const PREPAID_MONTHS: Record<string, number> = { one_month: 1, three_months: 3 }
 const nextDay = (d: string) => new Date(new Date(d + 'T12:00:00Z').getTime() + 86_400_000).toISOString().slice(0, 10)
+
+// Keep in step with src/lib/business.ts.
+const PLAN_BASE_CENTS: Record<string, number> = { weekly: 9000, biweekly: 5000 }
+const DOGS_INCLUDED = 3
+const DOGS_MAX_PRICED = 8
+const EXTRA_DOG_CENTS = 1000
+const monthlyCents = (plan: string, dogs: number) =>
+  PLAN_BASE_CENTS[plan] + Math.max(0, Math.min(dogs, DOGS_MAX_PRICED) - DOGS_INCLUDED) * EXTRA_DOG_CENTS
+
+/** Next date (YYYY-MM-DD, Tyler time) that falls on this weekday, today included. */
+function nextDate(weekday: number) {
+  const t = new Date(today() + 'T12:00:00Z')
+  return new Date(t.getTime() + ((weekday - t.getUTCDay() + 7) % 7) * 86_400_000).toISOString().slice(0, 10)
+}
+
+/**
+ * A sign-up that has paid goes straight onto the schedule, the same way "Add as client" does.
+ * Claiming the sign-up (handled = true) first means Stripe's two "paid" messages can't add them twice.
+ * Sign-ups without a booked day (every day full) stay in New sign-ups for staff.
+ */
+async function promoteSignup(signupId: string | undefined) {
+  if (!signupId) return
+  const { data: s } = await admin
+    .from('signups')
+    .update({ handled: true })
+    .eq('id', signupId)
+    .eq('handled', false)
+    .is('cancelled_at', null)
+    .neq('plan', 'one_time')
+    .not('assigned_day', 'is', null)
+    .select('*')
+    .maybeSingle()
+  if (!s) return
+  const plan = s.plan === 'biweekly' ? 'biweekly' : 'weekly'
+  const { data: client, error } = await admin
+    .from('clients')
+    .insert({
+      name: s.name,
+      phone: s.phone,
+      email: s.email,
+      address: s.address,
+      gate_code: s.gate_code ?? '',
+      bag_backup: s.bag_backup ?? '',
+      blocked_days: s.blocked_days ?? [],
+      instructions: s.notes ?? '',
+      plan,
+      service_day: s.assigned_day,
+      service_time: s.assigned_time ?? null,
+      biweekly_anchor: plan === 'biweekly' ? nextDate(s.assigned_day) : null,
+      price_cents: monthlyCents(plan, s.dog_count ?? 1),
+      initial_fee_cents: s.initial_fee_cents ?? 0,
+      initial_fee_paid: false,
+      stripe_customer_id: s.stripe_customer_id ?? null,
+      stripe_subscription_id: s.stripe_subscription_id ?? null,
+      paid_through: s.paid_through ?? null,
+      status: 'active',
+    })
+    .select('id')
+    .single()
+  if (error || !client) {
+    // Leave it in New sign-ups so staff can add them by hand.
+    await admin.from('signups').update({ handled: false }).eq('id', signupId)
+    console.error('promote signup failed', error?.message)
+    return
+  }
+  await admin.from('client_notes').insert({
+    client_id: client.id,
+    created_by: null,
+    body: `Signed up and paid online, ${s.dog_count} dog${s.dog_count === 1 ? '' : 's'}. Added to the schedule automatically. Add their dogs and send the welcome text.`,
+  })
+}
 
 const dateOf = (unix: number) => new Date(unix * 1000).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })
 
@@ -84,6 +158,21 @@ async function handle(event: Obj) {
   const o: Obj = event.data.object
   const customer: string | null = typeof o.customer === 'string' ? o.customer : (o.customer?.id ?? null)
   const { client_id, signup_id } = ids(o)
+
+  // One-time cleanup paid at sign-up: mark it paid; staff text them to set the day.
+  if (event.type === 'checkout.session.completed' && o.mode === 'payment' && o.metadata?.term === 'one_time') {
+    if (o.payment_status === 'paid' && signup_id) {
+      await admin.from('signups').update({ stripe_customer_id: customer, one_time_paid_at: new Date().toISOString() }).eq('id', signup_id)
+    }
+    return
+  }
+
+  // Paid at sign-up: put them on the schedule before recording the payment on their client.
+  if ((event.type === 'checkout.session.completed' && o.payment_status === 'paid') || event.type === 'invoice.paid') {
+    // The payment details land on the sign-up first, so the new client starts with them.
+    if (signup_id && customer) await admin.from('signups').update({ stripe_customer_id: customer }).eq('id', signup_id).eq('handled', false)
+    await promoteSignup(signup_id)
+  }
 
   // Prepaid (1 month or 3 months, paid once): no subscription and no invoices follow.
   if (event.type === 'checkout.session.completed' && o.mode === 'payment') {

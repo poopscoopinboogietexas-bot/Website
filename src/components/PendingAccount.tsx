@@ -120,7 +120,10 @@ export default function PendingAccount({ email }: { email: string }) {
             {oneTime && fee > 0 && (
               <>
                 <dt>Cleanup price</dt>
-                <dd>{money(fee)}</dd>
+                <dd>
+                  {money(fee)}
+                  {signup?.one_time_paid_at ? ' · paid' : ''}
+                </dd>
               </>
             )}
             {monthly !== null && (

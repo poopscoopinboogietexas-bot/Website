@@ -82,6 +82,8 @@ export interface Signup {
   assigned_day?: number | null
   /** Start time the database booked at sign-up. Missing until migration 0013 runs. */
   assigned_time?: number | null
+  /** When a one-time cleanup was paid online. Missing until migration 0014 runs. */
+  one_time_paid_at?: string | null
   /** Missing until migration 0009 runs. */
   lat?: number | null
   lng?: number | null

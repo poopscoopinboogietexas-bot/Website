@@ -264,7 +264,8 @@ textarea { min-height: 72px; resize: vertical; }
 .center-text { text-align: center; align-items: center; }
 
 .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-@media (max-width: 760px) { .plans { grid-template-columns: 1fr; } }
+.plans.two { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 760px) { .plans, .plans.two { grid-template-columns: 1fr; } }
 .plan {
   background: var(--card);
   border: 2px solid var(--ink);
