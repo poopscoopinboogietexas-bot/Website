@@ -3,35 +3,35 @@ import PublicLayout from '../components/PublicLayout'
 import QuoteButtons from '../components/QuoteButtons'
 import { BUSINESS } from '../lib/business'
 
-
 const SERVICES = [
-  { name: 'Once a week', price: 'From $249', body: 'For smaller properties, offices and single pet areas. Same day every week, with photo proof after each visit.' },
-  { name: 'Twice a week', price: 'From $400', body: 'For apartment complexes and busy dog parks. Two visits every week, with photo proof after each visit.' },
+  { name: 'Once a week', body: 'For smaller properties, offices and single pet areas. Same day every week, with photo proof after each visit.' },
+  { name: 'Twice a week', body: 'For apartment complexes and busy dog parks. Two visits every week, with photo proof after each visit.' },
   {
     name: 'Pet waste stations and maintenance',
-    price: 'Quote',
     body: 'We set up bag dispensers and cans for your dog park, to buy or rent. Every visit we restock the bags, empty the cans and put in fresh trash bags.',
   },
   {
     name: 'One-time cleanup for events',
-    price: 'Quote',
     body: 'Getting ready for a grand opening, open house, pet event or move-in day? We do a one-time cleanup of your grounds before or after.',
   },
 ]
 
-const STEPS = [
-  { title: 'Free walkthrough', body: 'Call, text or email us. We come look at your pet areas and give you a quote, usually within a day.' },
-  { title: 'Pick your days', body: 'We set your visit days together, once or twice a week.' },
-  { title: 'We keep it clean', body: 'After every visit you get photo proof. You get one invoice a month, with no long-term contract.' },
-]
-
-const INCLUDED = [
-  ['Every pet area walked.', 'Dog parks, pet relief areas and the grass along walkways and buildings.'],
-  ['Bagged and binned.', 'Waste is double-bagged and put in your on-site dumpster. Nothing left behind.'],
-  ['Photo proof.', 'Photos after every visit, so the office knows it’s done without walking out there.'],
-  ['Stations kept up.', 'If you have waste stations, we restock the bags, empty the cans and put in fresh liners.'],
-  ['One monthly invoice.', 'Pay online by card. No long-term contract.'],
-  ['Local and reachable.', `Family run in Tyler. Call or text a real person at ${BUSINESS.phone}.`],
+const COMMERCIAL_FAQS = [
+  {
+    q: 'How much does it cost?',
+    a: 'Commercial service starts at $249 a month. Your price depends on how big your pet areas are, how many dogs live on the property, how often we come, and whether you want waste stations. We do a free walkthrough and give you a firm monthly price before we start.',
+  },
+  { q: 'Where do you work?', a: 'Tyler, Lindale and Chandler, Texas.' },
+  { q: 'Do we have to sign a long contract?', a: 'No. There’s no long-term contract.' },
+  { q: 'How do we pay?', a: 'You get one invoice a month and can pay it online by card.' },
+  { q: 'What happens to the waste?', a: 'We double-bag it and put it in your on-site dumpster. Nothing is left behind.' },
+  { q: 'How do we know you came?', a: 'We send photos after every visit, so the office knows it’s done without walking out there.' },
+  {
+    q: 'Can you put in waste stations?',
+    a: 'Yes. We can set up bag dispensers and cans for your dog park, and you can buy them or rent them from us. On every visit we restock the bags, empty the cans and put in fresh trash bags.',
+  },
+  { q: 'Do you do one-time cleanups?', a: 'Yes. We clean up the grounds once before or after an event, like a grand opening, open house or move-in day.' },
+  { q: 'How fast can you start?', a: `Call or text ${BUSINESS.phone} or email us. We usually set up a walkthrough within a day.` },
 ]
 
 export default function Commercial() {
@@ -49,16 +49,10 @@ export default function Commercial() {
           <div className="band-inner center-text">
             <p className="eyebrow">Commercial service in Tyler, Lindale &amp; Chandler</p>
             <h1 className="section-title">Clean dog parks for apartments, HOAs and businesses</h1>
-            <p>
-              Residents notice a clean dog park. We pick up every pet area on your property once or twice a week, send photo proof after every
-              visit, and keep your waste stations stocked.
-            </p>
+            <p>Residents notice a clean dog park. We pick up every pet area on your property and send photo proof after every visit.</p>
             <p className="hero-price">
-              Twice a week from <strong>$400 a month</strong>
-              <br />
-              Once a week from <strong>$249 a month</strong>
+              From <strong>$249 a month</strong>
             </p>
-            <QuoteButtons />
           </div>
         </section>
 
@@ -69,44 +63,28 @@ export default function Commercial() {
               {SERVICES.map((svc) => (
                 <article key={svc.name} className="plan">
                   <h3>{svc.name}</h3>
-                  <div className="price">
-                    {svc.price}
-                    {svc.price !== 'Quote' && <span>/month</span>}
-                  </div>
                   <p className="muted">{svc.body}</p>
                 </article>
               ))}
             </div>
-            <p className="muted center-text">Prices depend on the size of your pet areas. You get a firm monthly price after a free walkthrough, before we start.</p>
+            <p className="center-text">
+              <strong>Call, text or email us for a free walkthrough and quote.</strong>
+            </p>
             <QuoteButtons />
-          </div>
-        </section>
-
-        <section className="band">
-          <div className="band-inner">
-            <h2 className="section-title">What’s included</h2>
-            <ul className="perks">
-              {INCLUDED.map(([title, body]) => (
-                <li key={title}>
-                  <strong>{title}</strong> {body}
-                </li>
-              ))}
-            </ul>
           </div>
         </section>
 
         <section className="band alt">
           <div className="band-inner">
-            <h2 className="section-title">How it works</h2>
-            <ol className="steps">
-              {STEPS.map((s, i) => (
-                <li key={s.title}>
-                  <span className="step-num">{i + 1}</span>
-                  <h3>{s.title}</h3>
-                  <p>{s.body}</p>
-                </li>
+            <h2 className="section-title">Commercial questions</h2>
+            <div className="faq">
+              {COMMERCIAL_FAQS.map((f) => (
+                <details key={f.q}>
+                  <summary>{f.q}</summary>
+                  <p>{f.a}</p>
+                </details>
               ))}
-            </ol>
+            </div>
           </div>
         </section>
 
