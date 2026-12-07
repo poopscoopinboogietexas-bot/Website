@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import CancelService from './CancelService'
 import ChangePlan from './ChangePlan'
 import { niceDate, openBilling } from '../lib/billing'
-import { BUSINESS, CLEANUP_FEES, monthlyPriceCents, phoneLink, PLANS } from '../lib/business'
+import { BUSINESS, CLEANUP_FEES, monthlyPriceCents, phoneLink, PLANS, WORK_DAY } from '../lib/business'
 import { money } from '../lib/schedule'
 import { supabase } from '../lib/supabase'
 import { DAYS, type Signup } from '../lib/types'
@@ -30,6 +30,9 @@ export default function PendingAccount({ email }: { email: string }) {
   const fee = signup?.initial_fee_cents ?? 0
   const lastCleaned = CLEANUP_FEES.find((f) => f.value === signup?.last_cleaned)?.label
   const blocked = signup?.blocked_days ?? []
+  // Sign-up stores the preferred day as every other weekday blocked.
+  const openDays = WORK_DAY.days.filter((d) => !blocked.includes(d))
+  const preferred = openDays.length === 1 ? openDays[0] : null
   const oneTime = signup?.plan === 'one_time'
   const day = typeof signup?.assigned_day === 'number' ? signup.assigned_day : null
   const cancelled = !!signup?.cancelled_at
@@ -53,8 +56,16 @@ export default function PendingAccount({ email }: { email: string }) {
           ) : (
             <>
               <li>
-                <strong>We pick your service day</strong>
-                {blocked.length ? `, skipping ${blocked.map((d) => DAYS[d]).join(' and ')}` : ''}.
+                {preferred !== null ? (
+                  <>
+                    <strong>We book you on {DAYS[preferred]}s</strong> and pick the time.
+                  </>
+                ) : (
+                  <>
+                    <strong>We pick your service day</strong>
+                    {blocked.length ? `, skipping ${blocked.map((d) => DAYS[d]).join(' and ')}` : ''}.
+                  </>
+                )}
               </li>
               <li>
                 <strong>We text and email you your day</strong>, usually within a day.
@@ -117,7 +128,12 @@ export default function PendingAccount({ email }: { email: string }) {
                 <dd>{fee ? `${money(monthly)} + ${money(fee)} one-time cleanup = ${money(monthly + fee)}` : money(monthly)}</dd>
               </>
             )}
-            {blocked.length > 0 && (
+            {preferred !== null ? (
+              <>
+                <dt>Preferred service day</dt>
+                <dd>{DAYS[preferred]}</dd>
+              </>
+            ) : blocked.length > 0 && (
               <>
                 <dt>Days that don’t work</dt>
                 <dd>{blocked.map((d) => DAYS[d]).join(', ')}</dd>
