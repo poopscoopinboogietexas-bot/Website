@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { BUSINESS } from '../lib/business'
+import { arrivalWindow, BUSINESS } from '../lib/business'
 import PendingAccount from '../components/PendingAccount'
 import CancelService from '../components/CancelService'
 import ChangePlan from '../components/ChangePlan'
@@ -127,6 +127,11 @@ export default function CustomerHome() {
         <div>
           {client.plan === 'weekly' ? 'Every' : 'Every other'} <strong>{DAYS[client.service_day]}</strong> at {client.address}
         </div>
+        {typeof client.service_time === 'number' && (
+          <div>
+            Arriving between <strong>{arrivalWindow(client.service_time)}</strong>
+          </div>
+        )}
         <div className="muted">
           {money(client.price_cents)} a month{client.paid_through ? ` · paid through ${niceDate(client.paid_through)}` : ''}
           {client.paid_through && client.stripe_customer_id && !client.stripe_subscription_id ? ' · paid up front, no autopay' : ''}

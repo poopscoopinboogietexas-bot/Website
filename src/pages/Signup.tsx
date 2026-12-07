@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PublicLayout from '../components/PublicLayout'
-import { BUSINESS, CLEANUP_FEES, cleanupFeeCents, DOGS_INCLUDED, oneTimeCents, EXTRA_DOG_CENTS, monthlyPriceCents, PLAN_BASE_CENTS, PAY_TERMS, PLANS as PLAN_INFO, SERVICE_AREA, termCents, type PayTerm, WORK_DAY, type LastCleaned } from '../lib/business'
+import { arrivalWindow, BUSINESS, CLEANUP_FEES, cleanupFeeCents, DOGS_INCLUDED, oneTimeCents, EXTRA_DOG_CENTS, monthlyPriceCents, PLAN_BASE_CENTS, PAY_TERMS, PLANS as PLAN_INFO, SERVICE_AREA, termCents, type PayTerm, WORK_DAY, type LastCleaned } from '../lib/business'
 import { geocodeAll, miles } from '../lib/route'
 import { money } from '../lib/schedule'
 import { supabase } from '../lib/supabase'
@@ -36,6 +36,7 @@ export default function Signup() {
   const extraDogs = Math.max(0, form.dog_count - DOGS_INCLUDED)
   const monthly = monthlyPriceCents(plan, form.dog_count)
   const [bookedDay, setBookedDay] = useState<number | null>(null)
+  const [bookedTime, setBookedTime] = useState<number | null>(null)
   // The customer picks their weekday: every other weekday goes into blocked_days, so booking picks that day.
   const [wantDay, setWantDay] = useState<number | null>(null)
   const [payBusy, setPayBusy] = useState(false)
@@ -114,6 +115,8 @@ export default function Signup() {
       // The database books the day as the sign-up is saved (Monday and Wednesday fill first).
       const { data: day } = await supabase.rpc('signup_day', { p_id: signupId })
       if (typeof day === 'number') setBookedDay(day)
+      const { data: time } = await supabase.rpc('signup_time', { p_id: signupId })
+      if (typeof time === 'number') setBookedTime(time)
     }
     if (error) {
       setBusy(false)
@@ -145,7 +148,13 @@ export default function Signup() {
           ) : null}
           {bookedDay !== null ? (
             <div className="alert ok">
-              Your service day is <strong>{DAYS[bookedDay]}</strong>. We’ll text you the night before your first visit.
+              Your service day is <strong>{DAYS[bookedDay]}</strong>
+              {bookedTime !== null ? (
+                <>
+                  , arriving between <strong>{arrivalWindow(bookedTime)}</strong>
+                </>
+              ) : null}
+              . We’ll text you the night before your first visit.
             </div>
           ) : null}
           <div>
@@ -309,8 +318,8 @@ export default function Signup() {
             </label>
             <div className="muted">
               {wantDay !== null
-                ? `We’ll book you on ${DAYS[wantDay]}${subscription ? 's' : ''}. We set the time and text you the night before. If ${DAYS[wantDay]} is full, we’ll text you to work it out.`
-                : 'We set the time and text you the night before.'}
+                ? `We’ll book you on ${DAYS[wantDay]}${subscription ? 's' : ''} and give you a 2-hour arrival window. If ${DAYS[wantDay]} is full, we’ll text you to work it out.`
+                : 'We pick your day and give you a 2-hour arrival window, and we text you the night before.'}
             </div>
             <label className="field">
               Gate code or lock combo (if you have one)

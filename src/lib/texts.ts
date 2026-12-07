@@ -1,4 +1,4 @@
-import { TEXTS } from './business'
+import { arrivalWindow, TEXTS } from './business'
 import { DAYS, type Client } from './types'
 
 const firstName = (name: string) => {
@@ -6,18 +6,23 @@ const firstName = (name: string) => {
   return /family$/i.test(n) ? n : n.split(/\s+/)[0] || 'there'
 }
 
-const fill = (template: string, client: Pick<Client, 'name'>, day = '') =>
-  template.replaceAll('{first}', firstName(client.name)).replaceAll('{day}', day)
+type Named = Pick<Client, 'name'> & { service_time?: number | null }
 
-export function reminderText(client: Pick<Client, 'name'>, weekday: number): string {
+const fill = (template: string, client: Named, day = '') =>
+  template
+    .replaceAll('{first}', firstName(client.name))
+    .replaceAll('{day}', day)
+    .replaceAll('{window}', typeof client.service_time === 'number' ? `, between ${arrivalWindow(client.service_time)},` : '')
+
+export function reminderText(client: Named, weekday: number): string {
   return fill(TEXTS.reminder, client, DAYS[weekday])
 }
 
-export function welcomeText(client: Pick<Client, 'name'>, weekday: number): string {
+export function welcomeText(client: Named, weekday: number): string {
   return fill(TEXTS.welcome, client, DAYS[weekday])
 }
 
-export function welcomeEmailLink(client: Pick<Client, 'name' | 'email'>, weekday: number): string {
+export function welcomeEmailLink(client: Named & Pick<Client, 'email'>, weekday: number): string {
   const subject = `Welcome to Poop Scoopin' Boogie: your service day is ${DAYS[weekday]}`
   return `mailto:${encodeURIComponent(client.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(welcomeText(client, weekday))}`
 }

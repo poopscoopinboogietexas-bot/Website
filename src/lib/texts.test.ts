@@ -7,6 +7,14 @@ describe('texts', () => {
     expect(t).toContain('Hi Dana!')
     expect(t).toContain('(Tuesday)')
     expect(t).toContain('trash bin')
+    expect(t).not.toContain('between')
+  })
+  it('gives the arrival window when there is a time', () => {
+    expect(reminderText({ name: 'Dana', service_time: 540 }, 5)).toContain('tomorrow (Friday), between 9 and 11 AM, to scoop')
+    expect(arrivalWindow(660)).toBe('11 AM and 1 PM')
+    expect(arrivalWindow(870)).toBe('2:30 and 4:30 PM')
+    expect(SLOT_TIMES[0]).toBe(540)
+    expect(SLOT_TIMES[SLOT_TIMES.length - 1]).toBe(990)
   })
   it('keeps family names whole', () => {
     expect(doneText({ name: 'The Ramirez Family' })).toContain('Hi Ramirez Family!')
@@ -19,7 +27,7 @@ describe('texts', () => {
   })
 })
 
-import { cleanupFeeCents } from './business'
+import { arrivalWindow, cleanupFeeCents, SLOT_TIMES } from './business'
 describe('cleanup fee', () => {
   it('follows the tiers, flat for any number of dogs', () => {
     expect(cleanupFeeCents('under_2_weeks')).toBe(0)

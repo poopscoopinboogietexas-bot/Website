@@ -1,4 +1,4 @@
 -- DATABASE UPDATES TO RUN
 -- Everything here is safe to run more than once. Paste this whole file into
 -- Supabase > SQL Editor and click Run.
--- Nothing to run right now. 0003 to 0011 were run on Nov 29, 2026 and 0012 on Dec 6, 2026 (see supabase/migrations/).
+-- Nothing to run right now. 0003 to 0011 were run on Nov 29, 2026 and 0012 on Dec 6, 2026; 0013 (arrival windows) is applied by Claude through the Supabase connector when its change goes live (see supabase/migrations/).

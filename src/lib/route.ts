@@ -165,12 +165,15 @@ export function clock(minutes: number): string {
 export function arrivalTimes(
   origin: Point | null,
   stops: { point: Point | null; minutes: number }[],
-  opts: { startMinutes: number; mph: number; roadFactor: number; unknownDriveMinutes?: number },
+  opts: { startMinutes: number; mph: number; roadFactor: number; unknownDriveMinutes?: number; notBefore?: (number | null)[] },
 ): { arrive: number; leave: number }[] {
   let t = opts.startMinutes
   let prev = origin
-  return stops.map((s) => {
+  return stops.map((s, i) => {
     t += prev && s.point ? driveMinutes(prev, s.point, opts.mph, opts.roadFactor) : prev || s.point ? (opts.unknownDriveMinutes ?? 10) : 0
+    // Don't show up before a customer's arrival window opens.
+    const opens = opts.notBefore?.[i]
+    if (typeof opens === 'number' && t < opens) t = opens
     const arrive = t
     t += s.minutes
     if (s.point) prev = s.point
