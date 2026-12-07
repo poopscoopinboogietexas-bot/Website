@@ -56,7 +56,7 @@ export default function Home() {
             )}
             <p className="hero-call">
               Apartments and businesses:{' '}
-              <Link to="/commercial">commercial service from $400 a month</Link>
+              <Link to="/commercial">see our commercial services</Link>
             </p>
           </div>
           <img className="hero-logo" src="./logo.png" alt="Poop Scoopin' Boogie: a basset hound next to a scooper in pink cowboy boots" />
@@ -140,7 +140,7 @@ export default function Home() {
               </a>
             </div>
             <Link to="/commercial" className="btn">
-              See commercial plans and pricing
+              See commercial services
             </Link>
           </div>
         </section>

@@ -218,6 +218,3 @@ export const SLOT_TIMES = Array.from(
   { length: (WORK_DAY.end - WORK_DAY.start) / WORK_DAY.slotMinutes },
   (_, i) => WORK_DAY.start + i * WORK_DAY.slotMinutes,
 )
-
-/** Commercial (apartments, HOAs, businesses): twice a week starts here; each property gets its own quote. */
-export const COMMERCIAL = { fromPrice: '$400' }
