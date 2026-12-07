@@ -129,6 +129,10 @@ export default function Home() {
             <p>
               Keep your dog park and pet areas clean for residents and guests. We come once or twice a week and send photo proof after every visit. One monthly invoice, no contracts.
             </p>
+            <p>
+              <strong>Pet waste stations too.</strong> We can set up bag dispensers and trash cans for your dog park, to buy or rent. On every visit we restock
+              the dog bags, empty the cans and put in fresh trash bags.
+            </p>
             <div className="row" style={{ justifyContent: 'center' }}>
               <a href={phoneLink()} className="btn primary big-inline">
                 Call or text {BUSINESS.phone}
