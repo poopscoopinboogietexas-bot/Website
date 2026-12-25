@@ -4,6 +4,9 @@
 // Secrets (Supabase > Edge Functions > Secrets):
 //   GMAIL_USER          the business Gmail address
 //   GMAIL_APP_PASSWORD  a Google "app password" for that account
+//   GOOGLE_REVIEW_URL   (optional) the "Ask for reviews" link from the Google Business Profile.
+//                       Once it's set, each customer gets one email after their 2nd completed
+//                       visit asking for a Google review and a neighbor referral.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts'
 
@@ -94,8 +97,10 @@ Deno.serve(async (req) => {
         { filename: 'latched-gate.jpg', content: gate, encoding: 'binary', contentType: 'image/jpeg' },
       ],
     })
-    await smtp.close()
     await supabase.from('visits').update({ emailed_at: new Date().toISOString(), email_error: null }).eq('id', visit_id)
+    // The review ask is extra: if it fails, the visit and photo email still count.
+    await askForReview(supabase, smtp, user, visit.client_id, client).catch((e) => console.error('review ask failed', e))
+    await smtp.close()
     return json({ ok: true, emailed: true })
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'email failed'
@@ -103,3 +108,49 @@ Deno.serve(async (req) => {
     return json({ ok: true, emailed: false, email_error: msg })
   }
 })
+
+/**
+ * One email per customer, after their 2nd completed visit: a Google review and a neighbor referral.
+ * Waits until GOOGLE_REVIEW_URL is set, so nobody is asked before the Google profile exists.
+ */
+async function askForReview(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  smtp: SMTPClient,
+  from: string,
+  clientId: string,
+  client: { name: string; email: string },
+) {
+  const reviewUrl = Deno.env.get('GOOGLE_REVIEW_URL')
+  if (!reviewUrl || !/^https:\/\//.test(reviewUrl)) return
+  const { count } = await supabase.from('visits').select('id', { count: 'exact', head: true }).eq('client_id', clientId).eq('status', 'complete')
+  if ((count ?? 0) < 2) return
+  // Claim it first so a double tap can't send it twice.
+  const { data: claimed } = await supabase
+    .from('clients')
+    .update({ review_asked_at: new Date().toISOString() })
+    .eq('id', clientId)
+    .is('review_asked_at', null)
+    .select('id')
+    .maybeSingle()
+  if (!claimed) return
+  const first = client.name.split(' ')[0]
+  const signup = 'https://poopscoopinboogie.org/#/signup'
+  try {
+    await smtp.send({
+      from: `Poop Scoopin' Boogie <${from}>`,
+      to: client.email,
+      subject: 'A quick favor? 🐾',
+      content: `Hi ${first}, thank you for trusting us with your yard! We're a small family owned and operated business, so every review helps neighbors find us. Would you leave us a quick Google review? ${reviewUrl}\n\nKnow a neighbor who'd love a poop-free yard? Send them to ${signup} and have them put your name in the notes.\n\nThanks for scoopin' with us!\nPoop Scoopin' Boogie\n(903) 347-2494`,
+      html: `<p>Hi ${escapeHtml(first)},</p>
+<p>Thank you for trusting us with your yard! We're a small family owned and operated business, so every review helps neighbors find us.</p>
+<p><a href="${escapeHtml(reviewUrl)}"><strong>Leave us a quick Google review</strong></a> (it takes about a minute).</p>
+<p>Know a neighbor who'd love a poop-free yard? Send them to <a href="${signup}">poopscoopinboogie.org</a> and have them put your name in the notes.</p>
+<p>Thanks for scoopin' with us!<br>Poop Scoopin' Boogie<br>(903) 347-2494</p>`,
+    })
+  } catch (e) {
+    // Didn't go out: let the next visit try again.
+    await supabase.from('clients').update({ review_asked_at: null }).eq('id', clientId)
+    throw e
+  }
+}
