@@ -13,6 +13,7 @@ import Today from './pages/Today'
 import Job from './pages/Job'
 import Clients from './pages/Clients'
 import ClientEdit from './pages/ClientEdit'
+import PhoneSignup from './pages/PhoneSignup'
 import Sops from './pages/Sops'
 import Texts from './pages/Texts'
 
@@ -76,6 +77,7 @@ function StaffApp() {
         <Route path="job/:clientId" element={<Job />} />
         <Route path="clients" element={<Clients />} />
         <Route path="clients/new" element={<ClientEdit />} />
+        <Route path="phone-signup" element={<PhoneSignup />} />
         <Route path="clients/:clientId" element={<ClientEdit />} />
         <Route path="sops" element={<Sops />} />
         <Route path="texts" element={<Texts />} />
