@@ -39,9 +39,14 @@ export default function Clients() {
     <main className="page">
       <div className="row between">
         <h1>Clients</h1>
-        <Link to="/app/clients/new" className="btn primary small">
-          + Add client
-        </Link>
+        <span className="row" style={{ gap: 8 }}>
+          <Link to="/app/phone-signup" className="btn primary small">
+            Phone sign-up
+          </Link>
+          <Link to="/app/clients/new" className="btn small">
+            + Add client
+          </Link>
+        </span>
       </div>
       <div className="muted">
         {active.length} active · {money(monthly)} a month
