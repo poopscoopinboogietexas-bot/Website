@@ -185,6 +185,10 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   if (url.pathname === '/rest/v1/rpc/signup_day') return reply(3)
   if (url.pathname === '/rest/v1/rpc/signup_time') return reply(600)
   if (url.pathname === '/rest/v1/rpc/free_slot') return reply(570)
+  if (url.pathname === '/rest/v1/rpc/check_promo') {
+    const code = String(JSON.parse(String(init.body ?? '{}')).p_code ?? '').replace(/\s+/g, '').toUpperCase()
+    return reply({ valid: code === 'NOPOOP', waive_cleanup_fee: code === 'NOPOOP' })
+  }
   if (url.pathname === '/rest/v1/rpc/add_my_dog') return reply(uid())
   if (url.pathname === '/rest/v1/rpc/remove_my_dog') return reply(null, 204)
   // Payments: plan changes "work"; Stripe pages aren't part of the demo.
