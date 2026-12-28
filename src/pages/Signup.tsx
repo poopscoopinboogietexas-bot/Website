@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PublicLayout from '../components/PublicLayout'
-import { arrivalWindow, BUSINESS, CLEANUP_FEES, cleanupFeeCents, DOGS_INCLUDED, oneTimeCents, EXTRA_DOG_CENTS, monthlyPriceCents, PLAN_BASE_CENTS, PAY_TERMS, PLANS as PLAN_INFO, SERVICE_AREA, termCents, type PayTerm, WORK_DAY, type LastCleaned } from '../lib/business'
+import { arrivalWindow, BUSINESS, CLEANUP_FEES, cleanupFeeCents, DOGS_INCLUDED, oneTimeCents, EXTRA_DOG_CENTS, monthlyPriceCents, PLAN_BASE_CENTS, PAY_TERMS, PLANS as PLAN_INFO, SERVICE_AREA, termCents, type PayTerm, WORK_DAY, MIN_OPEN_DAYS, type LastCleaned } from '../lib/business'
 import { geocodeAll, miles } from '../lib/route'
 import { money } from '../lib/schedule'
 import { supabase } from '../lib/supabase'
@@ -57,8 +57,11 @@ export default function Signup() {
   const monthly = monthlyPriceCents(plan, form.dog_count)
   const [bookedDay, setBookedDay] = useState<number | null>(null)
   const [bookedTime, setBookedTime] = useState<number | null>(null)
-  // The customer picks their weekday: every other weekday goes into blocked_days, so booking picks that day.
-  const [wantDay, setWantDay] = useState<number | null>(null)
+  // Customers tick the days that work (at least MIN_OPEN_DAYS); unticked days go into blocked_days
+  // and booking picks one of the rest, so we can keep routes together instead of driving out for one yard.
+  const openDays = WORK_DAY.days.filter((d) => !form.blocked_days.includes(d))
+  const toggleDay = (d: number) =>
+    set('blocked_days', form.blocked_days.includes(d) ? form.blocked_days.filter((x) => x !== d) : [...form.blocked_days, d].sort())
   const [payBusy, setPayBusy] = useState(false)
   const [payMsg, setPayMsg] = useState('')
   const term = form.pay_term
@@ -85,6 +88,7 @@ export default function Signup() {
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(form.email.trim()))
       return setError('Check your email address. It should look like name@gmail.com.')
     if (password.length < 8) return setError('Pick a password with at least 8 characters.')
+    if (openDays.length < MIN_OPEN_DAYS) return setError(`Tick at least ${MIN_OPEN_DAYS} days that work for you, so we can fit you into our route.`)
     setBusy(true)
     const email = form.email.trim()
 
@@ -326,29 +330,21 @@ export default function Signup() {
               <span>Show password</span>
             </label>
             <div className="muted">At least 8 characters. You’ll use your email and this password to log in and see your visit photos.</div>
-            <label className="field">
-              Preferred service day
-              <select
-                id="want-day"
-                value={wantDay === null ? '' : String(wantDay)}
-                onChange={(e) => {
-                  const d = e.target.value === '' ? null : Number(e.target.value)
-                  setWantDay(d)
-                  set('blocked_days', d === null ? [] : WORK_DAY.days.filter((x) => x !== d))
-                }}
-              >
-                <option value="">Any day works</option>
+            <div className="field">
+              <strong>Days that work for you</strong>
+              <div className="row" style={{ flexWrap: 'wrap', columnGap: 16, rowGap: 0 }}>
                 {WORK_DAY.days.map((d) => (
-                  <option key={d} value={d}>
-                    {DAYS[d]}
-                  </option>
+                  <label key={d} className="check">
+                    <input type="checkbox" checked={openDays.includes(d)} onChange={() => toggleDay(d)} />
+                    <span>{DAYS[d].slice(0, 3)}</span>
+                  </label>
                 ))}
-              </select>
-            </label>
-            <div className="muted">
-              {wantDay !== null
-                ? `We’ll book you on ${DAYS[wantDay]}${subscription ? 's' : ''} and give you a 2-hour arrival window. If ${DAYS[wantDay]} is full, we’ll text you to work it out.`
-                : 'We pick your day and give you a 2-hour arrival window, and we text you the night before.'}
+              </div>
+            </div>
+            <div className={openDays.length < MIN_OPEN_DAYS ? 'alert bad' : 'muted'}>
+              {openDays.length < MIN_OPEN_DAYS
+                ? `Please leave at least ${MIN_OPEN_DAYS} days ticked. We book you on the day our route is already in your area.`
+                : 'Untick any days that don’t work (like trash day). We pick your day from the rest, give you a 2-hour arrival window, and text you the night before.'}
             </div>
             <label className="field">
               Gate code or lock combo (if you have one)

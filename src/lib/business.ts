@@ -67,6 +67,9 @@ export function oneTimeCents(dogCount: number, lastCleaned: LastCleaned | '' | n
 }
 
 /** Work day used to plan routes and arrival times. Times are minutes after midnight. */
+/** Sign-up asks for at least this many workable days, so we can book them where the route already goes. */
+export const MIN_OPEN_DAYS = 2
+
 export const WORK_DAY = {
   days: [1, 2, 3, 4, 5], // Monday to Friday
   start: 9 * 60, // 9:00 AM
@@ -178,7 +181,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Can I pick my service day?',
-    a: 'Yes. Pick your preferred service day when you sign up, and we give you a 2-hour arrival window on that day (like between 9 and 11 AM). Your day and window show on the sign-up confirmation and your account page. We scoop Monday through Friday, 9 to 5.',
+    a: 'You tell us which days work for you when you sign up (at least two), and we book you on the day our route is already in your neighborhood. You get a 2-hour arrival window (like between 9 and 11 AM), shown on the sign-up confirmation and your account page. We scoop Monday through Friday, 9 to 5.',
   },
   {
     q: 'Will you text me?',

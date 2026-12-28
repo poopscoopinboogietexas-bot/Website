@@ -139,8 +139,8 @@ export default function PendingAccount({ email }: { email: string }) {
               </>
             ) : blocked.length > 0 && (
               <>
-                <dt>Days that don’t work</dt>
-                <dd>{blocked.map((d) => DAYS[d]).join(', ')}</dd>
+                <dt>Days that work</dt>
+                <dd>{openDays.map((d) => DAYS[d]).join(', ')}</dd>
               </>
             )}
             {signup.gate_code && (
