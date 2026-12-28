@@ -194,7 +194,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Who are you?',
-    a: 'We’re a mom and son local business from Tyler, family operated from day one. We started Poop Scoopin’ Boogie so you can enjoy your yard instead of cleaning it.',
+    a: 'We’re a mom and son local business from Tyler, family owned and operated from day one. We started Poop Scoopin’ Boogie so you can enjoy your yard instead of cleaning it.',
   },
 ]
 

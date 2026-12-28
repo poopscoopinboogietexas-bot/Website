@@ -146,6 +146,17 @@ Deno.serve(async (req) => {
   }
   if (!who) return json({ error: 'no_account' }, 404)
 
+  // A promo code from the sign-up page can waive the first-cleanup fee. Checked here, not trusted from the browser.
+  if (who.kind === 'signup' && who.fee > 0 && who.row.promo_code) {
+    const { data: promo } = await admin
+      .from('promo_codes')
+      .select('waive_cleanup_fee')
+      .eq('code', String(who.row.promo_code).replace(/\s+/g, '').toUpperCase())
+      .eq('active', true)
+      .maybeSingle()
+    if (promo?.waive_cleanup_fee) who.fee = 0
+  }
+
   // One-time cleanup, paid at sign-up. The price is worked out here, not taken from the form.
   if (who.plan === 'one_time') {
     if (action !== 'checkout' || who.kind !== 'signup') return json({ error: 'one_time' }, 400)

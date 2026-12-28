@@ -98,7 +98,7 @@ async function promoteSignup(signupId: string | undefined) {
   await admin.from('client_notes').insert({
     client_id: client.id,
     created_by: null,
-    body: `Signed up and paid online, ${s.dog_count} dog${s.dog_count === 1 ? '' : 's'}. Added to the schedule automatically. Add their dogs and send the welcome text.`,
+    body: `Signed up and paid online, ${s.dog_count} dog${s.dog_count === 1 ? '' : 's'}.${s.promo_code ? ` Used promo code ${s.promo_code}.` : ''} Added to the schedule automatically. Add their dogs and send the welcome text.`,
   })
 }
 

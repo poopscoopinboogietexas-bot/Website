@@ -40,7 +40,7 @@ export default function Home() {
               Just <strong>$25 a visit</strong>
             </p>
             <p className="hero-sub">
-              Weekly yard cleanup from a family-operated local business. Photo proof after every visit, no contracts, and germ-safe tools.
+              Weekly yard cleanup from a family owned and operated local business. Photo proof after every visit, no contracts, and germ-safe tools.
             </p>
             <div className="row">
               <Link to="/signup" className="btn primary big-inline">

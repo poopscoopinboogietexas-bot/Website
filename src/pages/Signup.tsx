@@ -29,8 +29,28 @@ export default function Signup() {
 
   const set = (k: keyof typeof form, v: string | number | number[]) => setForm((f) => ({ ...f, [k]: v }))
 
+  const [promoInput, setPromoInput] = useState('')
+  const [promo, setPromo] = useState<{ code: string; waive_cleanup_fee: boolean } | null>(null)
+  const [promoMsg, setPromoMsg] = useState('')
+
   const subscription = form.plan !== 'one_time'
-  const fee = subscription ? cleanupFeeCents(form.last_cleaned) : 0
+  const feeWaived = subscription && !!promo?.waive_cleanup_fee
+  const fee = subscription && !feeWaived ? cleanupFeeCents(form.last_cleaned) : 0
+
+  // Promo codes are checked by the database; the payment system checks again before charging.
+  async function applyPromo() {
+    const code = promoInput.replace(/\s+/g, '').toUpperCase()
+    if (!code) return
+    setPromoMsg('Checking…')
+    const { data, error } = await supabase.rpc('check_promo', { p_code: code })
+    if (error || !data?.valid) {
+      setPromo(null)
+      setPromoMsg(error ? 'Couldn’t check that code right now. Try again in a minute.' : 'That code isn’t valid.')
+      return
+    }
+    setPromo({ code, waive_cleanup_fee: !!data.waive_cleanup_fee })
+    setPromoMsg(data.waive_cleanup_fee ? `${code} applied: no first-cleanup fee on weekly or every-other-week plans.` : `${code} applied.`)
+  }
   const oneTimePrice = oneTimeCents(form.dog_count, form.last_cleaned)
   const plan = form.plan === 'biweekly' ? 'biweekly' : 'weekly'
   const extraDogs = Math.max(0, form.dog_count - DOGS_INCLUDED)
@@ -99,12 +119,12 @@ export default function Signup() {
     }
 
     // 2. Send their details to the team (shows up under New sign-ups).
-    const details = { ...(signupId ? { id: signupId } : {}), ...form, name: form.name.trim(), email, address, initial_fee_cents: subscription ? fee : oneTimePrice, ...(point ? { lat: point.lat, lng: point.lng } : {}) }
+    const details = { ...(signupId ? { id: signupId } : {}), ...form, name: form.name.trim(), email, address, initial_fee_cents: subscription ? fee : oneTimePrice, ...(promo ? { promo_code: promo.code } : {}), ...(point ? { lat: point.lat, lng: point.lng } : {}) }
     let { error } = await supabase.from('signups').insert(details)
-    if (error && /last_cleaned|initial_fee_cents|gate_code|bag_backup|blocked_days|pay_term|lat|lng/.test(error.message)) {
+    if (error && /last_cleaned|initial_fee_cents|gate_code|bag_backup|blocked_days|pay_term|lat|lng|promo_code/.test(error.message)) {
       // Database updates not run yet: put the newer answers in the notes instead.
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { last_cleaned, initial_fee_cents, gate_code, bag_backup, blocked_days, lat, lng, pay_term, ...rest } = details
+      const { last_cleaned, initial_fee_cents, gate_code, bag_backup, blocked_days, lat, lng, pay_term, promo_code: _promo, ...rest } = details as typeof details & { promo_code?: string }
       const noGo = blocked_days.length ? blocked_days.map((d) => DAYS[d]).join(', ') : 'none'
       const label = CLEANUP_FEES.find((f) => f.value === last_cleaned)?.label ?? 'not answered'
       const notes = `${rest.notes}\n[${gate_code.trim() ? `Gate code: ${gate_code.trim()}. ` : ''}Yard last cleaned: ${label}. Cleanup fee: $${initial_fee_cents / 100}. If bin unreachable, leave bags: ${bag_backup || 'not answered'}. Days that don’t work: ${noGo}. Pays: ${PAY_TERMS.find((t) => t.value === pay_term)?.label}]`.trim()
@@ -245,7 +265,9 @@ export default function Signup() {
                   <div className={`alert ${fee ? 'warn' : 'ok'}`}>
                     {fee
                       ? `One-time cleanup fee: +$${fee / 100} on your first bill only, so your first bill is ${money(today)}. If the yard needs a lot more than that, we’ll text you a photo and price before we start.`
-                      : `No cleanup fee. Your first bill is just your plan, ${money(today)}.`}
+                      : feeWaived && cleanupFeeCents(form.last_cleaned)
+                        ? `Cleanup fee waived with ${promo?.code}. Your first bill is just your plan, ${money(today)}.`
+                        : `No cleanup fee. Your first bill is just your plan, ${money(today)}.`}
                   </div>
                 )}
                 {subscription && <div className="field">
@@ -340,6 +362,35 @@ export default function Signup() {
               Anything we should know? (which gate, dog names, sick pups)
               <textarea id="su-notes" value={form.notes} onChange={(e) => set('notes', e.target.value)} maxLength={1000} />
             </label>
+          </section>
+
+          <section className="card">
+            <label htmlFor="su-promo" className="field">
+              Promo code (optional)
+              <div className="row">
+                <input
+                  id="su-promo"
+                  className="grow"
+                  autoCapitalize="characters"
+                  value={promoInput}
+                  onChange={(e) => {
+                    setPromoInput(e.target.value)
+                    if (promo) setPromo(null)
+                    setPromoMsg('')
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      applyPromo()
+                    }
+                  }}
+                />
+                <button type="button" className="btn small" onClick={applyPromo} disabled={!promoInput.trim()}>
+                  Apply
+                </button>
+              </div>
+            </label>
+            {promoMsg && <div className={`alert ${promo ? 'ok' : promoMsg === 'Checking…' ? '' : 'bad'}`}>{promoMsg}</div>}
           </section>
 
           {error && <div className="alert bad">{error}</div>}

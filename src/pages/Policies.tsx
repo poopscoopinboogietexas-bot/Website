@@ -88,7 +88,7 @@ export default function Policies() {
             <section className="card flat">
               <h2>Questions</h2>
               <p>
-                {BUSINESS.name} is a family-operated local business from Tyler, Texas. Call or text <a href={phoneLink()}>{BUSINESS.phone}</a> or email{' '}
+                {BUSINESS.name} is a family owned and operated local business from Tyler, Texas. Call or text <a href={phoneLink()}>{BUSINESS.phone}</a> or email{' '}
                 <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>.
               </p>
               <Link to="/signup" className="btn primary">
