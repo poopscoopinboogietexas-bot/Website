@@ -49,7 +49,7 @@ export default function Signup() {
       return
     }
     setPromo({ code, waive_cleanup_fee: !!data.waive_cleanup_fee })
-    setPromoMsg(data.waive_cleanup_fee ? `${code} applied: no first-cleanup fee on weekly or every-other-week plans.` : `${code} applied.`)
+    setPromoMsg(data.waive_cleanup_fee ? `${code} applied: No first cleanup fee. Your plan is still the regular price.` : `${code} applied.`)
   }
   const oneTimePrice = oneTimeCents(form.dog_count, form.last_cleaned)
   const plan = form.plan === 'biweekly' ? 'biweekly' : 'weekly'
@@ -270,7 +270,7 @@ export default function Signup() {
                     {fee
                       ? `One-time cleanup fee: +$${fee / 100} on your first bill only, so your first bill is ${money(today)}. If the yard needs a lot more than that, we’ll text you a photo and price before we start.`
                       : feeWaived && cleanupFeeCents(form.last_cleaned)
-                        ? `Cleanup fee waived with ${promo?.code}. Your first bill is just your plan, ${money(today)}.`
+                        ? `No first cleanup fee with ${promo?.code}. Your first bill is just your plan, ${money(today)}.`
                         : `No cleanup fee. Your first bill is just your plan, ${money(today)}.`}
                   </div>
                 )}
